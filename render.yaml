@@ -1,0 +1,15 @@
+# Render Blueprint: deploys the Ludo Live game server (server/ folder) as a free web service.
+services:
+  - type: web
+    name: ludo-live
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      # TURN/STUN list as one line of JSON (contents of server/ice-servers.json).
+      # Render asks for the value when you create the service — it stays secret.
+      - key: ICE_SERVERS
+        sync: false

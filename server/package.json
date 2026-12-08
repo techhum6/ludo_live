@@ -1,0 +1,17 @@
+{
+  "name": "ludo-live",
+  "version": "1.0.0",
+  "description": "Multiplayer Ludo with voice and video chat (Socket.IO + WebRTC)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

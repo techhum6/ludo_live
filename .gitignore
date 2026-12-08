@@ -1,0 +1,8 @@
+# secrets — TURN credentials stay off GitHub
+server/ice-servers.json
+server/.env
+
+# dependencies / builds
+node_modules/
+ludo_app/build/
+ludo_app/.dart_tool/

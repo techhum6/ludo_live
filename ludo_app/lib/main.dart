@@ -1,0 +1,54 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'core/settings.dart';
+import 'screens/splash_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
+  await AppSettings.I.init();
+  runApp(const LudoApp());
+}
+
+class LudoApp extends StatefulWidget {
+  const LudoApp({super.key});
+
+  @override
+  State<LudoApp> createState() => _LudoAppState();
+}
+
+class _LudoAppState extends State<LudoApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Stop the music when the app goes to the background.
+    Sfx.appPaused(state != AppLifecycleState.resumed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Ludo Live',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6A4FE0), brightness: Brightness.dark),
+        scaffoldBackgroundColor: const Color(0xFF0C0A2E),
+      ),
+      home: const SplashScreen(),
+    );
+  }
+}
