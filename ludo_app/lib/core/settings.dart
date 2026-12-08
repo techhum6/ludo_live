@@ -32,6 +32,14 @@ class AppSettings extends ChangeNotifier {
     music = _p.getBool('music') ?? true;
     vibration = _p.getBool('vibration') ?? true;
     serverUrl = _p.getString('server') ?? kDefaultServerUrl;
+    // One-time move from the old test server on the local network to the online one.
+    if (!(_p.getBool('serverMigrated') ?? false)) {
+      if (RegExp(r'^http://(10\.|192\.168\.|172\.|127\.|localhost)').hasMatch(serverUrl)) {
+        serverUrl = kDefaultServerUrl;
+        _p.setString('server', serverUrl);
+      }
+      _p.setBool('serverMigrated', true);
+    }
     wins = _p.getInt('wins') ?? 0;
     played = _p.getInt('played') ?? 0;
     playerId = _p.getString('playerId') ?? '';
