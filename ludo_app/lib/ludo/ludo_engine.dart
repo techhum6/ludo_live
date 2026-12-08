@@ -9,8 +9,7 @@ const kSafeSquares = {0, 8, 13, 21, 26, 34, 39, 47};
 const kLastTrack = 50;
 const kHome = 56;
 
-int? globalIndex(String color, int pos) =>
-    pos >= 0 && pos <= kLastTrack ? (kStartIndex[color]! + pos) % 52 : null;
+int? globalIndex(String color, int pos) => pos >= 0 && pos <= kLastTrack ? (kStartIndex[color]! + pos) % 52 : null;
 
 bool canMoveToken(int pos, int dice) {
   if (pos == -1) return dice == 6;
@@ -20,14 +19,7 @@ bool canMoveToken(int pos, int dice) {
 typedef Captured = ({String color, int token, int pos});
 
 class LudoMove {
-  LudoMove({
-    required this.seq,
-    required this.color,
-    required this.token,
-    required this.from,
-    required this.to,
-    required this.captured,
-  });
+  LudoMove({required this.seq, required this.color, required this.token, required this.from, required this.to, required this.captured});
   final int seq, token, from, to;
   final String color;
   final List<Captured> captured;
@@ -41,10 +33,12 @@ class MoveResult {
 
 class LudoEngine {
   LudoEngine(List<String> colors, {int firstTurn = 0, math.Random? rng})
-      : colors = List.of(colors),
-        tokens = {for (final c in colors) c: [-1, -1, -1, -1]},
-        turn = firstTurn % colors.length,
-        _rng = rng ?? math.Random();
+    : colors = List.of(colors),
+      tokens = {
+        for (final c in colors) c: [-1, -1, -1, -1],
+      },
+      turn = firstTurn % colors.length,
+      _rng = rng ?? math.Random();
 
   final List<String> colors;
   final Map<String, List<int>> tokens;
@@ -61,8 +55,10 @@ class LudoEngine {
 
   String get current => colors[turn];
 
-  List<int> legalMoves(String color, int d) =>
-      [for (var i = 0; i < 4; i++) if (canMoveToken(tokens[color]![i], d)) i];
+  List<int> legalMoves(String color, int d) => [
+    for (var i = 0; i < 4; i++)
+      if (canMoveToken(tokens[color]![i], d)) i,
+  ];
 
   int roll([int? value]) {
     assert(phase == 'roll');
@@ -162,7 +158,8 @@ int chooseBotMove(LudoEngine e, math.Random rng) {
     if (from == -1) s += 70 - 8 * e.tokens[color]!.where((p) => p >= 0 && p < kHome).length;
     final gTo = globalIndex(color, to);
     if (gTo != null && kSafeSquares.contains(gTo)) s += 25;
-    final dangerNow = from >= 0 && from <= kLastTrack && !kSafeSquares.contains(globalIndex(color, from)) && _threat(e, color, globalIndex(color, from)!) > 0;
+    final dangerNow =
+        from >= 0 && from <= kLastTrack && !kSafeSquares.contains(globalIndex(color, from)) && _threat(e, color, globalIndex(color, from)!) > 0;
     final dangerAfter = gTo != null && !kSafeSquares.contains(gTo) && _threat(e, color, gTo) > 0;
     if (dangerNow && !dangerAfter) s += 45 + from * 0.6;
     if (dangerAfter) s -= 40 + to * 0.6;

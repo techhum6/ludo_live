@@ -9,26 +9,19 @@ import 'ludo_engine.dart';
 
 /// One seat at the table.
 class Seat {
-  Seat({
-    required this.color,
-    required this.name,
-    required this.avatar,
-    this.isBot = false,
-    this.isLocalHuman = false,
-    this.online = true,
-    this.id,
-  });
+  Seat({required this.color, required this.name, required this.avatar, this.isBot = false, this.isLocalHuman = false, this.online = true, this.id});
   final String color, name, avatar;
   final bool isBot, isLocalHuman, online;
   final String? id;
 }
 
-Map<String, List<int>> cloneTokens(Map<String, List<int>> t) =>
-    {for (final e in t.entries) e.key: List<int>.from(e.value)};
+Map<String, List<int>> cloneTokens(Map<String, List<int>> t) => {for (final e in t.entries) e.key: List<int>.from(e.value)};
 
 /// What the Ludo table UI needs. Implemented by the offline game and the online client.
 abstract class LudoController extends ChangeNotifier {
-  Map<String, List<int>> display = {for (final c in kAllColors) c: [-1, -1, -1, -1]};
+  Map<String, List<int>> display = {
+    for (final c in kAllColors) c: [-1, -1, -1, -1],
+  };
   int diceFace = 6;
   bool diceRolling = false;
   Timer? _animTimer, _diceTimer;
@@ -121,12 +114,28 @@ abstract class LudoController extends ChangeNotifier {
           Sfx.play(Snd.capture);
           Sfx.haptic(true);
         } else if (m.to == kHome) {
-          Sfx.play(Snd.home);
+          celebrate(m.color);
         }
         onDone?.call();
       }
       safeNotify();
     });
+    safeNotify();
+  }
+
+  /// Firework celebrations: bumps [celebrateSeq] so the table shows a new burst.
+  int celebrateSeq = 0;
+  String? celebrateColor;
+  bool celebrateBig = false;
+
+  /// [big] = a player finished all four pawns (full-screen show + fanfare),
+  /// otherwise a single pawn reached home (small burst on the board).
+  void celebrate(String color, {bool big = false}) {
+    celebrateSeq++;
+    celebrateColor = color;
+    celebrateBig = big;
+    Sfx.play(big ? Snd.win : Snd.home);
+    Sfx.haptic(big);
     safeNotify();
   }
 
@@ -156,8 +165,8 @@ abstract class LudoController extends ChangeNotifier {
 /// Offline game on this phone: vs computer and/or pass & play.
 class LocalLudoController extends LudoController {
   LocalLudoController(List<Seat> seats)
-      : _seats = seats,
-        engine = LudoEngine(seats.map((s) => s.color).toList(), firstTurn: math.Random().nextInt(seats.length)) {
+    : _seats = seats,
+      engine = LudoEngine(seats.map((s) => s.color).toList(), firstTurn: math.Random().nextInt(seats.length)) {
     display = cloneTokens(engine.tokens);
     _later(900, _onTurnStart);
   }
@@ -193,9 +202,8 @@ class LocalLudoController extends LudoController {
   bool get canRoll => engine.phase == 'roll' && _humanTurn && !animating && !diceRolling;
 
   @override
-  Set<String> get movable => (engine.phase == 'move' && _humanTurn && !animating && !diceRolling)
-      ? {for (final i in engine.moves) '${engine.current}:$i'}
-      : const {};
+  Set<String> get movable =>
+      (engine.phase == 'move' && _humanTurn && !animating && !diceRolling) ? {for (final i in engine.moves) '${engine.current}:$i'} : const {};
 
   void _later(int ms, VoidCallback f) {
     late Timer t;
@@ -242,14 +250,18 @@ class LocalLudoController extends LudoController {
   void _doMove(int idx) {
     if (engine.phase != 'move' || !engine.moves.contains(idx)) return;
     final r = engine.move(idx);
-    animateMove(r.move, engine.tokens, onDone: () {
-      if (r.won) Sfx.play(Snd.win);
-      if (engine.phase == 'over') {
-        _finish();
-      } else {
-        _onTurnStart();
-      }
-    });
+    animateMove(
+      r.move,
+      engine.tokens,
+      onDone: () {
+        if (r.won) celebrate(r.move.color, big: true);
+        if (engine.phase == 'over') {
+          _finish();
+        } else {
+          _onTurnStart();
+        }
+      },
+    );
   }
 
   void _finish() {

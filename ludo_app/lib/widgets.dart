@@ -65,9 +65,10 @@ class _VideoTileState extends State<VideoTile> {
       duration: const Duration(milliseconds: 250),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-            colors: widget.color == null ? [Colors.white24, Colors.white10] : [Color.lerp(col, Colors.white, .3)!, col],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight),
+          colors: widget.color == null ? [Colors.white24, Colors.white10] : [Color.lerp(col, Colors.white, .3)!, col],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(widget.compact ? 16 : 14),
         border: Border.all(color: widget.isTurn ? Colors.white : Colors.white54, width: widget.isTurn ? 4 : 2.5),
         boxShadow: [
@@ -76,33 +77,40 @@ class _VideoTileState extends State<VideoTile> {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(fit: StackFit.expand, children: [
-        if (hasVideo)
-          RTCVideoView(_renderer, mirror: widget.mirror, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
-        else
-          Center(
-            child: Text(
-              widget.avatar ?? (widget.name.isEmpty ? '?' : widget.name.characters.first.toUpperCase()),
-              style: TextStyle(fontSize: widget.compact ? 34 : 30, fontWeight: FontWeight.w800, color: Colors.white),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasVideo)
+            RTCVideoView(_renderer, mirror: widget.mirror, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
+          else
+            Center(
+              child: Text(
+                widget.avatar ?? (widget.name.isEmpty ? '?' : widget.name.characters.first.toUpperCase()),
+                style: TextStyle(fontSize: widget.compact ? 34 : 30, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
             ),
-          ),
-        if (!widget.mic)
-          const Positioned(
-            left: 4,
-            bottom: 4,
-            child: CircleAvatar(radius: 10, backgroundColor: Colors.black54, child: Icon(Icons.mic_off, size: 13, color: Color(0xFFFF8A80))),
-          ),
-        if (widget.status != null)
-          Positioned(
-            top: 3,
-            right: 3,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(6)),
-              child: Text(widget.status!, style: const TextStyle(fontSize: 9, color: Colors.white70)),
+          if (!widget.mic)
+            const Positioned(
+              left: 4,
+              bottom: 4,
+              child: CircleAvatar(
+                radius: 10,
+                backgroundColor: Colors.black54,
+                child: Icon(Icons.mic_off, size: 13, color: Color(0xFFFF8A80)),
+              ),
             ),
-          ),
-      ]),
+          if (widget.status != null)
+            Positioned(
+              top: 3,
+              right: 3,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(6)),
+                child: Text(widget.status!, style: const TextStyle(fontSize: 9, color: Colors.white70)),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -130,56 +138,75 @@ class _ChatPanelState extends State<ChatPanel> {
       listenable: widget.client,
       builder: (context, _) {
         final msgs = widget.client.chat.reversed.toList();
-        return Column(children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: Text('CHAT', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Colors.white, letterSpacing: 2)),
-          ),
-          Expanded(
-            child: ListView.builder(
-              reverse: true,
-              padding: const EdgeInsets.all(12),
-              itemCount: msgs.length,
-              itemBuilder: (_, i) {
-                final m = msgs[i];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: m.system
-                      ? Text(m.text, style: const TextStyle(color: Colors.white54, fontStyle: FontStyle.italic, fontSize: 13))
-                      : Text.rich(TextSpan(style: const TextStyle(color: Colors.white), children: [
-                          TextSpan(
-                              text: '${m.name}: ',
-                              style: TextStyle(fontWeight: FontWeight.w800, color: m.color == null ? Colors.white : playerColor(m.color))),
-                          TextSpan(text: m.text),
-                        ])),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  maxLength: 300,
-                  style: const TextStyle(color: Colors.white),
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _send(),
-                  decoration: InputDecoration(
-                    hintText: 'Say something…',
-                    counterText: '',
-                    isDense: true,
-                    filled: true,
-                    fillColor: Colors.black26,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                  ),
-                ),
+        return Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text(
+                'CHAT',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Colors.white, letterSpacing: 2),
               ),
-              IconButton(onPressed: _send, icon: const Icon(Icons.send, color: Colors.white)),
-            ]),
-          ),
-        ]);
+            ),
+            Expanded(
+              child: ListView.builder(
+                reverse: true,
+                padding: const EdgeInsets.all(12),
+                itemCount: msgs.length,
+                itemBuilder: (_, i) {
+                  final m = msgs[i];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: m.system
+                        ? Text(
+                            m.text,
+                            style: const TextStyle(color: Colors.white54, fontStyle: FontStyle.italic, fontSize: 13),
+                          )
+                        : Text.rich(
+                            TextSpan(
+                              style: const TextStyle(color: Colors.white),
+                              children: [
+                                TextSpan(
+                                  text: '${m.name}: ',
+                                  style: TextStyle(fontWeight: FontWeight.w800, color: m.color == null ? Colors.white : playerColor(m.color)),
+                                ),
+                                TextSpan(text: m.text),
+                              ],
+                            ),
+                          ),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      maxLength: 300,
+                      style: const TextStyle(color: Colors.white),
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: 'Say something…',
+                        counterText: '',
+                        isDense: true,
+                        filled: true,
+                        fillColor: Colors.black26,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _send,
+                    icon: const Icon(Icons.send, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
       },
     );
   }

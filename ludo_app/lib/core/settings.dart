@@ -87,7 +87,7 @@ class AppSettings extends ChangeNotifier {
   }
 }
 
-enum Snd { click, dice, step, capture, home, win, turn, six, ladder, snake }
+enum Snd { click, dice, step, capture, home, win, turn, six, ladder, snake, firework }
 
 /// Sound effects + background music.
 class Sfx {
@@ -99,12 +99,11 @@ class Sfx {
   static Future<void> init() async {
     try {
       // Mix with other audio so sounds never steal focus from video-call audio.
-      await AudioPlayer.global.setAudioContext(
-          AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
+      await AudioPlayer.global.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
       for (final s in Snd.values) {
         _pools[s] = await AudioPool.create(
           source: AssetSource('sounds/${s.name}.wav'),
-          maxPlayers: s == Snd.step ? 4 : 2,
+          maxPlayers: s == Snd.step || s == Snd.firework ? 4 : 2,
           playerMode: PlayerMode.lowLatency,
         );
       }

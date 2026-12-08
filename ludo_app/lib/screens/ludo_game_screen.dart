@@ -29,7 +29,8 @@ class _LudoGameScreenState extends State<LudoGameScreen> {
   }
 
   Future<void> _gameOver() async {
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    // Let the table's fireworks play before the results card covers them.
+    await Future<void>.delayed(const Duration(milliseconds: 3200));
     if (!mounted) return;
     final ranking = <RankEntry>[
       for (final col in _c.finished)
@@ -68,30 +69,34 @@ class _LudoGameScreenState extends State<LudoGameScreen> {
       child: Scaffold(
         body: GameBackground(
           child: SafeArea(
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Row(children: [
-                  RoundIconButton(icon: Icons.pause, onTap: _exit),
-                  const Spacer(),
-                  const OutlinedTitle('LUDO', size: 30),
-                  const Spacer(),
-                  ListenableBuilder(
-                    listenable: AppSettings.I,
-                    builder: (_, __) => RoundIconButton(
-                      icon: AppSettings.I.sound ? Icons.volume_up : Icons.volume_off,
-                      onTap: () => AppSettings.I.update(sound: !AppSettings.I.sound),
-                    ),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: Row(
+                    children: [
+                      RoundIconButton(icon: Icons.pause, onTap: _exit),
+                      const Spacer(),
+                      const OutlinedTitle('LUDO', size: 30),
+                      const Spacer(),
+                      ListenableBuilder(
+                        listenable: AppSettings.I,
+                        builder: (_, __) => RoundIconButton(
+                          icon: AppSettings.I.sound ? Icons.volume_up : Icons.volume_off,
+                          onTap: () => AppSettings.I.update(sound: !AppSettings.I.sound),
+                        ),
+                      ),
+                    ],
                   ),
-                ]),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: LudoTable(key: ObjectKey(_c), controller: _c),
                 ),
-              ),
-            ]),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: LudoTable(key: ObjectKey(_c), controller: _c),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

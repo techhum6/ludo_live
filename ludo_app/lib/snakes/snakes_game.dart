@@ -13,8 +13,14 @@ import '../ludo_board.dart';
 const kLadders = {3: 22, 8: 30, 28: 55, 36: 57, 51: 72, 58: 77, 71: 92, 80: 99};
 const kSnakes = {17: 4, 32: 10, 48: 26, 62: 18, 64: 43, 88: 67, 95: 56, 97: 78};
 const _kSnakeColors = [
-  Color(0xFF2ECC71), Color(0xFFE74C3C), Color(0xFF9B59B6), Color(0xFFF39C12),
-  Color(0xFF1ABC9C), Color(0xFFE84393), Color(0xFF3498DB), Color(0xFF16A085),
+  Color(0xFF2ECC71),
+  Color(0xFFE74C3C),
+  Color(0xFF9B59B6),
+  Color(0xFFF39C12),
+  Color(0xFF1ABC9C),
+  Color(0xFFE84393),
+  Color(0xFF3498DB),
+  Color(0xFF16A085),
 ];
 
 /// Square n (1..100) → centre in cell units on a 10x10 board (1 is bottom-left, rows zig-zag).
@@ -232,9 +238,7 @@ class SnakesBoardPainter extends CustomPainter {
   final SnakesController game;
   final Animation<double> pulse;
 
-  static const _cellColors = [
-    Color(0xFFFFF1B8), Color(0xFFFFD3A5), Color(0xFFCDEFC4), Color(0xFFC3E3FF), Color(0xFFFFCDE2),
-  ];
+  static const _cellColors = [Color(0xFFFFF1B8), Color(0xFFFFD3A5), Color(0xFFCDEFC4), Color(0xFFC3E3FF), Color(0xFFFFCDE2)];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -245,11 +249,13 @@ class SnakesBoardPainter extends CustomPainter {
       final r = Rect.fromCenter(center: p * c, width: c, height: c);
       final row = (n - 1) ~/ 10, col = (n - 1) % 10;
       canvas.drawRect(r, Paint()..color = _cellColors[(row * 2 + col) % 5]);
-      canvas.drawRect(r, Paint()
-        ..style = PaintingStyle.stroke
-        ..color = Colors.black.withValues(alpha: 0.08));
-      _text(canvas, n == 100 ? '🏁' : '$n', r.topLeft + Offset(c * 0.08, c * 0.04), c * (n == 100 ? 0.42 : 0.24),
-          const Color(0xFF5D4037));
+      canvas.drawRect(
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = Colors.black.withValues(alpha: 0.08),
+      );
+      _text(canvas, n == 100 ? '🏁' : '$n', r.topLeft + Offset(c * 0.08, c * 0.04), c * (n == 100 ? 0.42 : 0.24), const Color(0xFF5D4037));
     }
     kLadders.forEach((a, b) => _ladder(canvas, cellCenter(a) * c, cellCenter(b) * c, c));
     var i = 0;
@@ -334,14 +340,15 @@ class SnakesBoardPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(
-        Path()
-          ..moveTo(hr * 0.9, 0)
-          ..lineTo(hr * 1.5, 0)
-          ..moveTo(hr * 1.5, 0)
-          ..lineTo(hr * 1.75, -hr * 0.2)
-          ..moveTo(hr * 1.5, 0)
-          ..lineTo(hr * 1.75, hr * 0.2),
-        tongue);
+      Path()
+        ..moveTo(hr * 0.9, 0)
+        ..lineTo(hr * 1.5, 0)
+        ..moveTo(hr * 1.5, 0)
+        ..lineTo(hr * 1.75, -hr * 0.2)
+        ..moveTo(hr * 1.5, 0)
+        ..lineTo(hr * 1.75, hr * 0.2),
+      tongue,
+    );
     final headRect = Rect.fromCenter(center: Offset.zero, width: hr * 2.2, height: hr * 1.8);
     canvas.drawOval(headRect.inflate(c * 0.025), outline);
     canvas.drawOval(headRect, Paint()..color = color);
@@ -395,7 +402,10 @@ class SnakesBoardPainter extends CustomPainter {
 
   void _text(Canvas canvas, String s, Offset at, double size, Color color) {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: color)),
+      text: TextSpan(
+        text: s,
+        style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: color),
+      ),
       textDirection: ui.TextDirection.ltr,
     )..layout();
     tp.paint(canvas, at);

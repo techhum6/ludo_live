@@ -33,24 +33,24 @@ class RtcMesh {
 
   /// Call a peer that was already in the room when we joined.
   void connectTo(String peerId) => _enqueue(() async {
-        final pc = await _create(peerId);
-        await _addLocal(pc, initiator: true);
-        final offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        send(peerId, {
-          'sdp': {'type': offer.type, 'sdp': offer.sdp}
-        });
-      });
+    final pc = await _create(peerId);
+    await _addLocal(pc, initiator: true);
+    final offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    send(peerId, {
+      'sdp': {'type': offer.type, 'sdp': offer.sdp},
+    });
+  });
 
   void handleSignal(String from, Map data) => _enqueue(() => _signal(from, data));
 
   void peerLeft(String peerId) => _enqueue(() => _close(peerId));
 
   void closeAll() => _enqueue(() async {
-        for (final id in _pcs.keys.toList()) {
-          await _close(id);
-        }
-      });
+    for (final id in _pcs.keys.toList()) {
+      await _close(id);
+    }
+  });
 
   Future<void> dispose() async {
     _disposed = true;
@@ -70,7 +70,7 @@ class RtcMesh {
     pc.onIceCandidate = (c) {
       if (_pcs[id] != pc || c.candidate == null) return;
       send(id, {
-        'candidate': {'candidate': c.candidate, 'sdpMid': c.sdpMid, 'sdpMLineIndex': c.sdpMLineIndex}
+        'candidate': {'candidate': c.candidate, 'sdpMid': c.sdpMid, 'sdpMLineIndex': c.sdpMLineIndex},
       });
     };
     pc.onTrack = (e) async {
@@ -102,13 +102,15 @@ class RtcMesh {
     // No camera/mic of our own? Still ask to receive the other player's.
     if (!tracks.any((t) => t.kind == 'audio')) {
       await pc.addTransceiver(
-          kind: RTCRtpMediaType.RTCRtpMediaTypeAudio,
-          init: RTCRtpTransceiverInit(direction: TransceiverDirection.RecvOnly));
+        kind: RTCRtpMediaType.RTCRtpMediaTypeAudio,
+        init: RTCRtpTransceiverInit(direction: TransceiverDirection.RecvOnly),
+      );
     }
     if (!tracks.any((t) => t.kind == 'video')) {
       await pc.addTransceiver(
-          kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
-          init: RTCRtpTransceiverInit(direction: TransceiverDirection.RecvOnly));
+        kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
+        init: RTCRtpTransceiverInit(direction: TransceiverDirection.RecvOnly),
+      );
     }
   }
 
@@ -125,7 +127,7 @@ class RtcMesh {
         final answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         send(from, {
-          'sdp': {'type': answer.type, 'sdp': answer.sdp}
+          'sdp': {'type': answer.type, 'sdp': answer.sdp},
         });
       } else {
         final pc = _pcs[from];

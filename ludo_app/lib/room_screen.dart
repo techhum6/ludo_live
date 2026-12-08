@@ -57,7 +57,10 @@ class _RoomScreenState extends State<RoomScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: SizedBox(height: MediaQuery.of(ctx).size.height * 0.55, child: ChatPanel(client: c)),
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.55,
+          child: ChatPanel(client: c),
+        ),
       ),
     ).whenComplete(() => c.markChatRead(false));
   }
@@ -82,7 +85,16 @@ class _RoomScreenState extends State<RoomScreen> {
     }
     if (!p.connected || p.socketId == null) {
       return VideoTile(
-          key: ValueKey('off-${p.id}'), stream: null, name: p.name, color: p.color, showVideo: false, mic: false, status: 'Offline', avatar: p.avatar, compact: size != null);
+        key: ValueKey('off-${p.id}'),
+        stream: null,
+        name: p.name,
+        color: p.color,
+        showVideo: false,
+        mic: false,
+        status: 'Offline',
+        avatar: p.avatar,
+        compact: size != null,
+      );
     }
     final stream = c.mesh?.remoteStreams[p.socketId];
     final st = c.mesh?.states[p.socketId];
@@ -105,7 +117,11 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget? _seatVideo(Seat seat, double size, bool active) {
     final p = c.room?.players.where((x) => x.id == seat.id).firstOrNull;
     if (p == null) return null;
-    return SizedBox(width: size, height: size, child: _videoFor(p, size: size, isTurn: active));
+    return SizedBox(
+      width: size,
+      height: size,
+      child: _videoFor(p, size: size, isTurn: active),
+    );
   }
 
   /* ---------- overlays ---------- */
@@ -118,70 +134,100 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Widget _dim(Widget child) => Container(
-        color: Colors.black.withValues(alpha: 0.6),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(10),
-        child: SingleChildScrollView(child: child),
-      );
+    color: Colors.black.withValues(alpha: 0.6),
+    alignment: Alignment.center,
+    padding: const EdgeInsets.all(10),
+    child: SingleChildScrollView(child: child),
+  );
 
   Widget _lobbyCard() {
     final players = c.room?.players ?? <Player>[];
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      const Text('SHARE THIS CODE', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w800)),
-      GestureDetector(onTap: _copyCode, child: OutlinedTitle(c.room?.code ?? '', size: 40)),
-      const SizedBox(height: 10),
-      Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-        for (final p in players)
-          Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(width: 74, height: 74, child: _videoFor(p, size: 74)),
-            const SizedBox(height: 3),
-            Text('${p.id == c.room?.hostId ? '👑 ' : ''}${p.name}',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-          ]),
-      ]),
-      const SizedBox(height: 12),
-      Text('Players ${players.length}/4', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 10),
-      if (c.isHost)
-        SizedBox(
-          width: 220,
-          child: GlossyButton(
-            label: players.length >= 2 ? 'START GAME' : 'WAITING…',
-            height: 52,
-            fontSize: 18,
-            onTap: players.length >= 2 ? c.start : null,
-          ),
-        )
-      else
-        const Text('Waiting for the host to start…', style: TextStyle(color: Colors.white70)),
-    ]);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'SHARE THIS CODE',
+          style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w800),
+        ),
+        GestureDetector(onTap: _copyCode, child: OutlinedTitle(c.room?.code ?? '', size: 40)),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final p in players)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(width: 74, height: 74, child: _videoFor(p, size: 74)),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${p.id == c.room?.hostId ? '👑 ' : ''}${p.name}',
+                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Players ${players.length}/4',
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        if (c.isHost)
+          SizedBox(
+            width: 220,
+            child: GlossyButton(
+              label: players.length >= 2 ? 'START GAME' : 'WAITING…',
+              height: 52,
+              fontSize: 18,
+              onTap: players.length >= 2 ? c.start : null,
+            ),
+          )
+        else
+          const Text('Waiting for the host to start…', style: TextStyle(color: Colors.white70)),
+      ],
+    );
   }
 
   Widget _resultsCard() {
     final g = c.game;
     const medals = ['🥇', '🥈', '🥉', '🏅'];
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      const Text('🏆', style: TextStyle(fontSize: 50)),
-      const OutlinedTitle('GAME OVER', size: 30),
-      const SizedBox(height: 10),
-      for (var i = 0; i < (g?.finished.length ?? 0); i++)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(medals[i], style: const TextStyle(fontSize: 22)),
-            const SizedBox(width: 8),
-            CircleAvatar(radius: 7, backgroundColor: playerColor(g!.finished[i])),
-            const SizedBox(width: 6),
-            Text(c.playerOfColor(g.finished[i])?.name ?? g.finished[i],
-                style: const TextStyle(fontSize: 17, color: Colors.white, fontWeight: FontWeight.w800)),
-          ]),
-        ),
-      const SizedBox(height: 12),
-      if (c.isHost)
-        SizedBox(width: 220, child: GlossyButton(label: 'PLAY AGAIN', height: 52, fontSize: 18, onTap: c.restart))
-      else
-        const Text('Waiting for the host…', style: TextStyle(color: Colors.white70)),
-    ]);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('🏆', style: TextStyle(fontSize: 50)),
+        const OutlinedTitle('GAME OVER', size: 30),
+        const SizedBox(height: 10),
+        for (var i = 0; i < (g?.finished.length ?? 0); i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(medals[i], style: const TextStyle(fontSize: 22)),
+                const SizedBox(width: 8),
+                CircleAvatar(radius: 7, backgroundColor: playerColor(g!.finished[i])),
+                const SizedBox(width: 6),
+                Text(
+                  c.playerOfColor(g.finished[i])?.name ?? g.finished[i],
+                  style: const TextStyle(fontSize: 17, color: Colors.white, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 12),
+        if (c.isHost)
+          SizedBox(
+            width: 220,
+            child: GlossyButton(label: 'PLAY AGAIN', height: 52, fontSize: 18, onTap: c.restart),
+          )
+        else
+          const Text('Waiting for the host…', style: TextStyle(color: Colors.white70)),
+      ],
+    );
   }
 
   /* ---------- build ---------- */
@@ -198,51 +244,65 @@ class _RoomScreenState extends State<RoomScreen> {
           child: SafeArea(
             child: ListenableBuilder(
               listenable: c,
-              builder: (context, _) => Column(children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                  child: Row(children: [
-                    RoundIconButton(icon: Icons.logout, onTap: _leave),
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: _copyCode,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(20)),
-                        child: Row(children: [
-                          Text('Room ${c.room?.code ?? ''}',
-                              style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 1.5)),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.copy, size: 16, color: Colors.white70),
-                        ]),
-                      ),
+              builder: (context, _) => Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: Row(
+                      children: [
+                        RoundIconButton(icon: Icons.logout, onTap: _leave),
+                        const SizedBox(width: 10),
+                        GestureDetector(
+                          onTap: _copyCode,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(20)),
+                            child: Row(
+                              children: [
+                                Text(
+                                  'Room ${c.room?.code ?? ''}',
+                                  style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 1.5),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(Icons.copy, size: 16, color: Colors.white70),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        if (!c.connected)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 8),
+                            child: Text(
+                              'Reconnecting…',
+                              style: TextStyle(color: Color(0xFFFFB3B3), fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        RoundIconButton(icon: Icons.chat_bubble, onTap: _openChat, badge: c.unreadChat),
+                      ],
                     ),
-                    const Spacer(),
-                    if (!c.connected)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 8),
-                        child: Text('Reconnecting…', style: TextStyle(color: Color(0xFFFFB3B3), fontWeight: FontWeight.w700)),
-                      ),
-                    RoundIconButton(icon: Icons.chat_bubble, onTap: _openChat, badge: c.unreadChat),
-                  ]),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: LudoTable(controller: c, avatarSize: 74, avatarBuilder: _seatVideo, boardOverlay: _overlay()),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    _mediaButton(c.micOn ? Icons.mic : Icons.mic_off, c.micOn, c.hasMic ? c.toggleMic : null),
-                    const SizedBox(width: 14),
-                    _mediaButton(c.camOn ? Icons.videocam : Icons.videocam_off, c.camOn, c.hasCam ? c.toggleCam : null),
-                    const SizedBox(width: 14),
-                    _mediaButton(Icons.cameraswitch, true, c.hasCam && c.camOn ? c.switchCamera : null),
-                  ]),
-                ),
-              ]),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: LudoTable(controller: c, avatarSize: 74, avatarBuilder: _seatVideo, boardOverlay: _overlay()),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _mediaButton(c.micOn ? Icons.mic : Icons.mic_off, c.micOn, c.hasMic ? c.toggleMic : null),
+                        const SizedBox(width: 14),
+                        _mediaButton(c.camOn ? Icons.videocam : Icons.videocam_off, c.camOn, c.hasCam ? c.toggleCam : null),
+                        const SizedBox(width: 14),
+                        _mediaButton(Icons.cameraswitch, true, c.hasCam && c.camOn ? c.switchCamera : null),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

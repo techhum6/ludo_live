@@ -13,42 +13,40 @@ import 'rtc_mesh.dart';
 
 class Player {
   Player.fromJson(Map j)
-      : id = j['id'] as String,
-        name = j['name'] as String,
-        avatar = (j['avatar'] as String?) ?? '🙂',
-        color = j['color'] as String?,
-        connected = j['connected'] == true,
-        socketId = j['socketId'] as String?,
-        mic = j['mic'] == true,
-        cam = j['cam'] == true;
+    : id = j['id'] as String,
+      name = j['name'] as String,
+      avatar = (j['avatar'] as String?) ?? '🙂',
+      color = j['color'] as String?,
+      connected = j['connected'] == true,
+      socketId = j['socketId'] as String?,
+      mic = j['mic'] == true,
+      cam = j['cam'] == true;
   final String id, name, avatar;
   final String? color, socketId;
   final bool connected, mic, cam;
 }
 
 LudoMove _moveFromJson(Map j) => LudoMove(
-      seq: j['seq'] as int,
-      color: j['color'] as String,
-      token: j['token'] as int,
-      from: j['from'] as int,
-      to: j['to'] as int,
-      captured: [
-        for (final c in j['captured'] as List) (color: c['color'] as String, token: c['token'] as int, pos: c['pos'] as int)
-      ],
-    );
+  seq: j['seq'] as int,
+  color: j['color'] as String,
+  token: j['token'] as int,
+  from: j['from'] as int,
+  to: j['to'] as int,
+  captured: [for (final c in j['captured'] as List) (color: c['color'] as String, token: c['token'] as int, pos: c['pos'] as int)],
+);
 
 class GameState {
   GameState.fromJson(Map j)
-      : colors = List<String>.from(j['colors'] as List),
-        tokens = {for (final e in (j['tokens'] as Map).entries) e.key as String: List<int>.from(e.value as List)},
-        current = j['current'] as String,
-        phase = j['phase'] as String,
-        dice = j['dice'] as int?,
-        rollSeq = j['rollSeq'] as int,
-        moves = List<int>.from(j['moves'] as List),
-        passReason = j['passReason'] as String?,
-        finished = List<String>.from(j['finished'] as List),
-        lastMove = j['lastMove'] == null ? null : _moveFromJson(j['lastMove'] as Map);
+    : colors = List<String>.from(j['colors'] as List),
+      tokens = {for (final e in (j['tokens'] as Map).entries) e.key as String: List<int>.from(e.value as List)},
+      current = j['current'] as String,
+      phase = j['phase'] as String,
+      dice = j['dice'] as int?,
+      rollSeq = j['rollSeq'] as int,
+      moves = List<int>.from(j['moves'] as List),
+      passReason = j['passReason'] as String?,
+      finished = List<String>.from(j['finished'] as List),
+      lastMove = j['lastMove'] == null ? null : _moveFromJson(j['lastMove'] as Map);
   final List<String> colors, finished;
   final Map<String, List<int>> tokens;
   final String current, phase;
@@ -61,11 +59,11 @@ class GameState {
 
 class RoomState {
   RoomState.fromJson(Map j)
-      : code = j['code'] as String,
-        hostId = j['hostId'] as String,
-        status = j['status'] as String,
-        players = [for (final p in j['players'] as List) Player.fromJson(p as Map)],
-        game = j['game'] == null ? null : GameState.fromJson(j['game'] as Map);
+    : code = j['code'] as String,
+      hostId = j['hostId'] as String,
+      status = j['status'] as String,
+      players = [for (final p in j['players'] as List) Player.fromJson(p as Map)],
+      game = j['game'] == null ? null : GameState.fromJson(j['game'] as Map);
   final String code, hostId, status;
   final List<Player> players;
   final GameState? game;
@@ -120,17 +118,9 @@ class GameClient extends LudoController {
 
   @override
   List<Seat> get seats => [
-        for (final p in room?.players ?? <Player>[])
-          if (p.color != null)
-            Seat(
-              color: p.color!,
-              name: p.name,
-              avatar: p.avatar,
-              isLocalHuman: p.id == playerId,
-              online: p.connected,
-              id: p.id,
-            ),
-      ];
+    for (final p in room?.players ?? <Player>[])
+      if (p.color != null) Seat(color: p.color!, name: p.name, avatar: p.avatar, isLocalHuman: p.id == playerId, online: p.connected, id: p.id),
+  ];
 
   Player? get me => room?.players.where((p) => p.id == playerId).firstOrNull;
   String? get myColor => me?.color;
@@ -141,9 +131,8 @@ class GameClient extends LudoController {
   bool get canRoll => isMyTurn && game!.phase == 'roll' && !animating && !diceRolling;
 
   @override
-  Set<String> get movable => (isMyTurn && game!.phase == 'move' && !animating && !diceRolling)
-      ? {for (final i in game!.moves) '$myColor:$i'}
-      : const {};
+  Set<String> get movable =>
+      (isMyTurn && game!.phase == 'move' && !animating && !diceRolling) ? {for (final i in game!.moves) '$myColor:$i'} : const {};
 
   Player? playerOfColor(String? c) => room?.players.where((p) => p.color == c).firstOrNull;
 
@@ -169,35 +158,35 @@ class GameClient extends LudoController {
     }
 
     final done = Completer<String?>();
-    final s = io.io(
-      serverUrl,
-      io.OptionBuilder().setTransports(['websocket']).disableAutoConnect().enableForceNew().build(),
-    );
+    final s = io.io(serverUrl, io.OptionBuilder().setTransports(['websocket']).disableAutoConnect().enableForceNew().build());
     _socket = s;
 
     s.onConnect((_) {
       connected = true;
       safeNotify();
-      s.emitWithAck('join', {'code': _code ?? code, 'name': name, 'avatar': avatar, 'playerId': playerId},
-          ack: (res) {
-        final r = res as Map;
-        if (r['error'] != null) {
-          if (!done.isCompleted) {
-            done.complete(r['error'] as String);
-          } else {
-            _addChat(ChatMsg(text: r['error'] as String, system: true));
+      s.emitWithAck(
+        'join',
+        {'code': _code ?? code, 'name': name, 'avatar': avatar, 'playerId': playerId},
+        ack: (res) {
+          final r = res as Map;
+          if (r['error'] != null) {
+            if (!done.isCompleted) {
+              done.complete(r['error'] as String);
+            } else {
+              _addChat(ChatMsg(text: r['error'] as String, system: true));
+            }
+            return;
           }
-          return;
-        }
-        _code = r['code'] as String;
-        mesh ??= RtcMesh(
-          send: (to, data) => s.emit('signal', {'to': to, 'data': data}),
-          iceServers: (r['iceServers'] as List?) ?? const [],
-          localStream: localStream,
-        )..onChanged = safeNotify;
-        _sendMediaState();
-        if (!done.isCompleted) done.complete(null);
-      });
+          _code = r['code'] as String;
+          mesh ??= RtcMesh(
+            send: (to, data) => s.emit('signal', {'to': to, 'data': data}),
+            iceServers: (r['iceServers'] as List?) ?? const [],
+            localStream: localStream,
+          )..onChanged = safeNotify;
+          _sendMediaState();
+          if (!done.isCompleted) done.complete(null);
+        },
+      );
     });
     // A sleeping free server can take up to a minute to wake up, so keep retrying
     // (socket.io reconnects on its own) and only give up after the timeout below.
@@ -217,17 +206,15 @@ class GameClient extends LudoController {
     s.on('peer-left', (d) => mesh?.peerLeft((d as Map)['socketId'] as String));
     s.on('chat', (d) {
       final m = d as Map;
-      _addChat(ChatMsg(
-          text: m['text'] as String,
-          name: m['name'] as String?,
-          color: m['color'] as String?,
-          system: m['system'] == true));
+      _addChat(ChatMsg(text: m['text'] as String, name: m['name'] as String?, color: m['color'] as String?, system: m['system'] == true));
     });
     s.on('err', (d) => _addChat(ChatMsg(text: '$d', system: true)));
     s.connect();
 
-    final err = await done.future.timeout(const Duration(seconds: 75),
-        onTimeout: () => 'Could not reach the server at $serverUrl. Check your internet and the server address.');
+    final err = await done.future.timeout(
+      const Duration(seconds: 75),
+      onTimeout: () => 'Could not reach the server at $serverUrl. Check your internet and the server address.',
+    );
     if (err != null) await leave();
     return err;
   }
@@ -254,7 +241,6 @@ class GameClient extends LudoController {
   void _onRoomState(RoomState s) {
     final prevGame = room?.game;
     final wasMyTurn = isMyTurn;
-    final wasOver = isOver;
     room = s;
     final g = s.game;
     if (g == null) {
@@ -269,9 +255,10 @@ class GameClient extends LudoController {
       diceFace = g.dice ?? 6;
     } else {
       final m = g.lastMove;
+      final newFinisher = g.finished.length > prevGame.finished.length ? g.finished.last : null;
       if (m != null && m.seq != _lastMoveSeq) {
         _lastMoveSeq = m.seq;
-        animateMove(m, g.tokens);
+        animateMove(m, g.tokens, onDone: newFinisher == null ? null : () => celebrate(newFinisher, big: true));
       } else if (!animating) {
         display = cloneTokens(g.tokens);
       }
@@ -284,7 +271,6 @@ class GameClient extends LudoController {
       Sfx.play(Snd.turn, volume: 0.7);
       Sfx.haptic();
     }
-    if (!wasOver && isOver) Sfx.play(Snd.win);
     safeNotify();
   }
 

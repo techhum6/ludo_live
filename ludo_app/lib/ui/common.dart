@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../core/settings.dart';
 import '../ludo_board.dart';
@@ -19,12 +20,7 @@ class GameBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -0.6),
-          radius: 1.3,
-          colors: [Color(0xFF4A2FA8), kBgTop, kBgBottom],
-          stops: [0, .45, 1],
-        ),
+        gradient: RadialGradient(center: Alignment(0, -0.6), radius: 1.3, colors: [Color(0xFF4A2FA8), kBgTop, kBgBottom], stops: [0, .45, 1]),
       ),
       child: CustomPaint(painter: _PatternPainter(), child: child),
     );
@@ -77,18 +73,23 @@ class OutlinedTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: size * 0.06, height: 1);
-    return Stack(children: [
-      Text(text,
+    return Stack(
+      children: [
+        Text(
+          text,
           style: style.copyWith(
-              foreground: Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = size * 0.16
-                ..color = const Color(0xFF3A1A00))),
-      ShaderMask(
-        shaderCallback: (r) => LinearGradient(colors: colors, begin: Alignment.topCenter, end: Alignment.bottomCenter).createShader(r),
-        child: Text(text, style: style.copyWith(color: Colors.white)),
-      ),
-    ]);
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = size * 0.16
+              ..color = const Color(0xFF3A1A00),
+          ),
+        ),
+        ShaderMask(
+          shaderCallback: (r) => LinearGradient(colors: colors, begin: Alignment.topCenter, end: Alignment.bottomCenter).createShader(r),
+          child: Text(text, style: style.copyWith(color: Colors.white)),
+        ),
+      ],
+    );
   }
 }
 
@@ -141,68 +142,76 @@ class _GlossyButtonState extends State<GlossyButton> {
           : null,
       child: SizedBox(
         height: widget.height + depth,
-        child: Stack(children: [
-          Positioned.fill(
-            top: depth,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: dark,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 6))],
+        child: Stack(
+          children: [
+            Positioned.fill(
+              top: depth,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: dark,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 6))],
+                ),
               ),
             ),
-          ),
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 70),
-            left: 0,
-            right: 0,
-            top: _down ? depth : 0,
-            height: widget.height,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [light, c]),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 2),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Row(children: [
-                if (widget.icon != null) ...[
-                  Container(
-                    width: widget.height * 0.66,
-                    height: widget.height * 0.66,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.18), shape: BoxShape.circle),
-                    child: Text(widget.icon!, style: TextStyle(fontSize: widget.height * 0.34)),
-                  ),
-                  const SizedBox(width: 14),
-                ],
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: widget.icon != null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-                    children: [
-                      Text(widget.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: widget.fontSize,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: 0.5,
-                            shadows: [Shadow(color: dark, offset: const Offset(0, 2), blurRadius: 0)],
-                          )),
-                      if (widget.subtitle != null)
-                        Text(widget.subtitle!,
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 70),
+              left: 0,
+              right: 0,
+              top: _down ? depth : 0,
+              height: widget.height,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [light, c]),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 2),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Row(
+                  children: [
+                    if (widget.icon != null) ...[
+                      Container(
+                        width: widget.height * 0.66,
+                        height: widget.height * 0.66,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.18), shape: BoxShape.circle),
+                        child: Text(widget.icon!, style: TextStyle(fontSize: widget.height * 0.34)),
+                      ),
+                      const SizedBox(width: 14),
+                    ],
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: widget.icon != null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                        children: [
+                          Text(
+                            widget.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+                            style: TextStyle(
+                              fontSize: widget.fontSize,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              letterSpacing: 0.5,
+                              shadows: [Shadow(color: dark, offset: const Offset(0, 2), blurRadius: 0)],
+                            ),
+                          ),
+                          if (widget.subtitle != null)
+                            Text(
+                              widget.subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w600),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ]),
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -269,7 +278,12 @@ class AvatarBadge extends StatelessWidget {
           border: Border.all(color: Colors.white, width: 3),
           boxShadow: [
             const BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 3)),
-            if (glow > 0) BoxShadow(color: c.withValues(alpha: 0.5 + 0.4 * glow), blurRadius: 8 + 16 * glow, spreadRadius: 2 * glow),
+            if (glow > 0)
+              BoxShadow(
+                color: c.withValues(alpha: 0.5 + 0.4 * glow),
+                blurRadius: 8 + 16 * glow,
+                spreadRadius: 2 * glow,
+              ),
           ],
         ),
         child: Text(avatar, style: TextStyle(fontSize: size * 0.55)),
@@ -324,12 +338,20 @@ class DiceView extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(size * 0.22),
                     gradient: const LinearGradient(
-                        begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFE6E6F0), Color(0xFFC9C9DA)]),
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Colors.white, Color(0xFFE6E6F0), Color(0xFFC9C9DA)],
+                    ),
                     border: Border.all(color: color ?? Colors.white, width: enabled ? 3 : 1.5),
                     boxShadow: [
                       const BoxShadow(color: Color(0xFF8E8EA8), offset: Offset(0, 4)),
                       const BoxShadow(color: Colors.black45, blurRadius: 8, offset: Offset(0, 6)),
-                      if (enabled) BoxShadow(color: (color ?? kGold).withValues(alpha: 0.4 + 0.5 * glow), blurRadius: 10 + 16 * glow, spreadRadius: 1 + 3 * glow),
+                      if (enabled)
+                        BoxShadow(
+                          color: (color ?? kGold).withValues(alpha: 0.4 + 0.5 * glow),
+                          blurRadius: 10 + 16 * glow,
+                          spreadRadius: 1 + 3 * glow,
+                        ),
                     ],
                   ),
                   child: CustomPaint(painter: _DicePainter(face)),
@@ -363,8 +385,14 @@ class _DicePainter extends CustomPainter {
     final r = size.width * (face == 1 ? 0.12 : 0.085);
     for (final i in _pips[face] ?? const <int>[]) {
       final c = Offset(pad + (i % 3 + 0.5) * cell, pad + (i ~/ 3 + 0.5) * cell);
-      canvas.drawCircle(c, r,
-          Paint()..shader = RadialGradient(colors: face == 1 ? const [Color(0xFFFF5A5A), Color(0xFFB00020)] : const [Color(0xFF4A4A6A), Color(0xFF15152A)]).createShader(Rect.fromCircle(center: c, radius: r)));
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            colors: face == 1 ? const [Color(0xFFFF5A5A), Color(0xFFB00020)] : const [Color(0xFF4A4A6A), Color(0xFF15152A)],
+          ).createShader(Rect.fromCircle(center: c, radius: r)),
+      );
     }
   }
 
@@ -384,7 +412,14 @@ class _ConfettiState extends State<Confetti> with SingleTickerProviderStateMixin
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
   final _parts = List.generate(70, (i) {
     final r = math.Random(i);
-    return (x: r.nextDouble(), speed: 0.25 + r.nextDouble() * 0.5, phase: r.nextDouble(), size: 5 + r.nextDouble() * 7, color: [...kColorValues.values, kGold, Colors.pinkAccent][r.nextInt(6)], spin: r.nextDouble() * 6);
+    return (
+      x: r.nextDouble(),
+      speed: 0.25 + r.nextDouble() * 0.5,
+      phase: r.nextDouble(),
+      size: 5 + r.nextDouble() * 7,
+      color: [...kColorValues.values, kGold, Colors.pinkAccent][r.nextInt(6)],
+      spin: r.nextDouble() * 6,
+    );
   });
 
   @override
@@ -395,11 +430,11 @@ class _ConfettiState extends State<Confetti> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, __) => CustomPaint(painter: _ConfettiPainter(_parts, _c.value), size: Size.infinite),
-        ),
-      );
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, __) => CustomPaint(painter: _ConfettiPainter(_parts, _c.value), size: Size.infinite),
+    ),
+  );
 }
 
 class _ConfettiPainter extends CustomPainter {
@@ -425,6 +460,209 @@ class _ConfettiPainter extends CustomPainter {
   bool shouldRepaint(_ConfettiPainter old) => true;
 }
 
+/* ---------------- fireworks ---------------- */
+
+class _Spark {
+  _Spark(this.angle, this.speed, this.size, this.color);
+  final double angle, speed, size;
+  final Color color;
+}
+
+class _Rocket {
+  _Rocket(this.start, this.x0, this.target, this.sparks, this.ring);
+  final double start, x0;
+  final Offset target; // fractions of the area
+  final List<_Spark> sparks;
+  final bool ring; // ring burst instead of a filled sphere
+  bool boomed = false;
+}
+
+/// Rockets that shoot up and burst into coloured sparks (with sound).
+/// [loop] keeps launching until removed; otherwise it plays once and goes quiet.
+class Fireworks extends StatefulWidget {
+  const Fireworks({
+    super.key,
+    this.rockets = 6,
+    this.duration = const Duration(milliseconds: 3800),
+    this.loop = false,
+    this.colors,
+    this.sound = true,
+    this.area = const Rect.fromLTRB(0.15, 0.12, 0.85, 0.5),
+    this.scale = 1.0,
+  });
+
+  final int rockets;
+  final Duration duration;
+  final bool loop, sound;
+  final List<Color>? colors;
+
+  /// Where bursts happen, as fractions of the widget's size.
+  final Rect area;
+
+  /// Burst size multiplier.
+  final double scale;
+
+  @override
+  State<Fireworks> createState() => _FireworksState();
+}
+
+class _FireworksState extends State<Fireworks> with SingleTickerProviderStateMixin {
+  static const _rise = 0.6, _life = 1.6;
+  final _rnd = math.Random();
+  final List<_Rocket> _rockets = [];
+  late final Ticker _ticker;
+  double _t = 0, _nextSpawn = 0;
+  int _booms = 0;
+
+  List<Color> get _palette =>
+      widget.colors ??
+      const [Color(0xFFFF4D4D), Color(0xFF3DDC84), Color(0xFFFFD23F), Color(0xFF4DA3FF), kGold, Color(0xFFFF6FD8), Color(0xFF5CF2FF)];
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.loop) {
+      final span = math.max(0.2, widget.duration.inMilliseconds / 1000 - _rise - _life);
+      for (var i = 0; i < widget.rockets; i++) {
+        _rockets.add(_make(i == 0 ? 0 : span * i / widget.rockets + _rnd.nextDouble() * 0.15));
+      }
+    }
+    _ticker = createTicker(_tick)..start();
+  }
+
+  _Rocket _make(double start) {
+    final a = widget.area;
+    final target = Offset(a.left + _rnd.nextDouble() * a.width, a.top + _rnd.nextDouble() * a.height);
+    final c1 = _palette[_rnd.nextInt(_palette.length)];
+    final c2 = _rnd.nextBool() ? Colors.white : _palette[_rnd.nextInt(_palette.length)];
+    final ring = _rnd.nextDouble() < 0.3;
+    final n = 46 + _rnd.nextInt(22);
+    final sparks = [
+      for (var i = 0; i < n; i++)
+        _Spark(
+          i / n * 2 * math.pi + _rnd.nextDouble() * 0.12,
+          ring ? 0.9 + _rnd.nextDouble() * 0.1 : 0.35 + _rnd.nextDouble() * 0.65,
+          1.6 + _rnd.nextDouble() * 1.6,
+          i.isEven ? c1 : c2,
+        ),
+    ];
+    return _Rocket(start, target.dx + (_rnd.nextDouble() - 0.5) * 0.15, target, sparks, ring);
+  }
+
+  void _tick(Duration elapsed) {
+    _t = elapsed.inMicroseconds / 1e6;
+    if (widget.loop) {
+      if (_t >= _nextSpawn) {
+        _rockets.add(_make(_t));
+        if (_rnd.nextDouble() < 0.35) _rockets.add(_make(_t + 0.12));
+        _nextSpawn = _t + 0.45 + _rnd.nextDouble() * 0.6;
+      }
+      _rockets.removeWhere((r) => _t > r.start + _rise + _life);
+    } else if (_t > widget.duration.inMilliseconds / 1000 + 0.2) {
+      _ticker.stop();
+    }
+    for (final r in _rockets) {
+      if (!r.boomed && _t >= r.start + _rise) {
+        r.boomed = true;
+        // Don't stack more than a few bangs at once.
+        if (widget.sound && _booms++ < (widget.loop ? 10 : 6)) Sfx.play(Snd.firework, volume: 0.75);
+      }
+    }
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: RepaintBoundary(
+      child: CustomPaint(painter: _FireworksPainter(_rockets, _t, widget.scale), size: Size.infinite),
+    ),
+  );
+}
+
+class _FireworksPainter extends CustomPainter {
+  _FireworksPainter(this.rockets, this.t, this.scale);
+  final List<_Rocket> rockets;
+  final double t, scale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final unit = math.min(size.width, size.height) * 0.34 * scale;
+    final glow = Paint();
+    final dot = Paint();
+    for (final r in rockets) {
+      final age = t - r.start;
+      if (age < 0) continue;
+      final target = Offset(r.target.dx * size.width, r.target.dy * size.height);
+      if (age < _FireworksState._rise) {
+        // Rising rocket with a fading trail.
+        final k = age / _FireworksState._rise;
+        final from = Offset(r.x0 * size.width, size.height + 10);
+        for (var j = 0; j < 7; j++) {
+          final kk = math.max(0.0, k - j * 0.035);
+          final e = 1 - math.pow(1 - kk, 2.4).toDouble();
+          final p = Offset.lerp(from, target, e)!;
+          dot.color = Color.lerp(Colors.white, kGold, j / 7)!.withValues(alpha: (1 - j / 7) * 0.9);
+          canvas.drawCircle(p, 2.6 - j * 0.25, dot);
+        }
+        continue;
+      }
+      final b = age - _FireworksState._rise;
+      if (b > _FireworksState._life) continue;
+      final life = b / _FireworksState._life;
+      // Flash.
+      if (b < 0.18) {
+        final fr = unit * (0.15 + b * 2.5);
+        canvas.drawCircle(
+          target,
+          fr,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [
+                Colors.white.withValues(alpha: 0.9 * (1 - b / 0.18)),
+                Colors.transparent,
+              ],
+            ).createShader(Rect.fromCircle(center: target, radius: fr)),
+        );
+      }
+      final spread = 1 - math.exp(-3.2 * b);
+      final drop = 0.18 * unit * b * b;
+      final fade = math.pow(1 - life, 1.4).toDouble();
+      for (final s in r.sparks) {
+        final dir = Offset(math.cos(s.angle), math.sin(s.angle));
+        final dist = unit * s.speed * spread;
+        final p = target + dir * dist + Offset(0, drop);
+        // Tail follows the spark's speed, so it shrinks as the spark slows.
+        final vel = 3.2 * math.exp(-3.2 * b);
+        final tail = p - dir * (unit * s.speed * vel * 0.07 + s.size);
+        // Twinkle near the end.
+        final tw = life > 0.55 ? (0.45 + 0.55 * math.sin(t * 38 + s.angle * 13).abs()) : 1.0;
+        final a = (fade * tw).clamp(0.0, 1.0);
+        final sz = s.size * (1.1 - life * 0.5);
+        glow
+          ..color = s.color.withValues(alpha: 0.6 * a)
+          ..strokeWidth = sz * 2.6
+          ..strokeCap = StrokeCap.round
+          ..blendMode = BlendMode.plus;
+        canvas.drawLine(tail, p, glow);
+        dot
+          ..color = Color.lerp(s.color, Colors.white, 0.25)!.withValues(alpha: a)
+          ..blendMode = BlendMode.plus;
+        canvas.drawCircle(p, sz, dot);
+        canvas.drawCircle(p, sz * 0.45, Paint()..color = Colors.white.withValues(alpha: a));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FireworksPainter old) => true;
+}
+
 /* ---------------- dialogs ---------------- */
 
 class GamePanel extends StatelessWidget {
@@ -443,13 +681,13 @@ class GamePanel extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 24, offset: Offset(0, 10))],
       ),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (title != null) ...[
-          OutlinedTitle(title!, size: 26),
-          const SizedBox(height: 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (title != null) ...[OutlinedTitle(title!, size: 26), const SizedBox(height: 14)],
+          child,
         ],
-        child,
-      ]),
+      ),
     );
   }
 }
@@ -468,7 +706,10 @@ Future<T?> showGameDialog<T>(BuildContext context, {required Widget child, Strin
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(22),
-            child: Material(type: MaterialType.transparency, child: GamePanel(title: title, child: child)),
+            child: Material(
+              type: MaterialType.transparency,
+              child: GamePanel(title: title, child: child),
+            ),
           ),
         ),
       ),
@@ -484,13 +725,20 @@ Future<bool> confirmExit(BuildContext context, {String message = 'Leave this gam
   final r = await showGameDialog<bool>(
     context,
     title: 'PAUSED',
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: Colors.white)),
-      const SizedBox(height: 18),
-      GlossyButton(label: 'RESUME', height: 54, fontSize: 18, onTap: () => Navigator.pop(context, false)),
-      const SizedBox(height: 10),
-      GlossyButton(label: 'EXIT', height: 54, fontSize: 18, color: const Color(0xFFE74C3C), onTap: () => Navigator.pop(context, true)),
-    ]),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, color: Colors.white),
+        ),
+        const SizedBox(height: 18),
+        GlossyButton(label: 'RESUME', height: 54, fontSize: 18, onTap: () => Navigator.pop(context, false)),
+        const SizedBox(height: 10),
+        GlossyButton(label: 'EXIT', height: 54, fontSize: 18, color: const Color(0xFFE74C3C), onTap: () => Navigator.pop(context, true)),
+      ],
+    ),
   );
   return r == true;
 }
@@ -507,51 +755,70 @@ Future<String?> showWinnerDialog(BuildContext context, List<RankEntry> ranking, 
     barrierLabel: 'winner',
     barrierColor: Colors.black.withValues(alpha: 0.7),
     transitionDuration: const Duration(milliseconds: 400),
-    pageBuilder: (ctx, _, __) => Stack(children: [
-      const Positioned.fill(child: Confetti()),
-      SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Material(
-              type: MaterialType.transparency,
-              child: GamePanel(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('🏆', style: TextStyle(fontSize: 64)),
-                  OutlinedTitle(w.isYou ? 'YOU WIN!' : '${w.name.toUpperCase()} WINS!', size: 30),
-                  const SizedBox(height: 16),
-                  for (var i = 0; i < ranking.length; i++)
-                    Container(
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: i == 0 ? kGold.withValues(alpha: 0.25) : Colors.black.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(children: [
-                        SizedBox(width: 34, child: Text(medals[i], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white70))),
-                        AvatarBadge(avatar: ranking[i].avatar, color: ranking[i].color, size: 38),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(ranking[i].isYou ? '${ranking[i].name} (You)' : ranking[i].name,
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+    pageBuilder: (ctx, _, __) => Stack(
+      children: [
+        const Positioned.fill(child: Fireworks(loop: true, area: Rect.fromLTRB(0.1, 0.06, 0.9, 0.4), scale: 0.9)),
+        const Positioned.fill(child: Confetti()),
+        SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Material(
+                type: MaterialType.transparency,
+                child: GamePanel(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('🏆', style: TextStyle(fontSize: 64)),
+                      OutlinedTitle(w.isYou ? 'YOU WIN!' : '${w.name.toUpperCase()} WINS!', size: 30),
+                      const SizedBox(height: 16),
+                      for (var i = 0; i < ranking.length; i++)
+                        Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: i == 0 ? kGold.withValues(alpha: 0.25) : Colors.black.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 34,
+                                child: Text(
+                                  medals[i],
+                                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white70),
+                                ),
+                              ),
+                              AvatarBadge(avatar: ranking[i].avatar, color: ranking[i].color, size: 38),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  ranking[i].isYou ? '${ranking[i].name} (You)' : ranking[i].name,
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ]),
-                    ),
-                  const SizedBox(height: 18),
-                  if (canPlayAgain) ...[
-                    GlossyButton(label: 'PLAY AGAIN', height: 54, fontSize: 18, onTap: () => Navigator.pop(ctx, 'again')),
-                    const SizedBox(height: 10),
-                  ],
-                  GlossyButton(label: 'HOME', height: 54, fontSize: 18, color: const Color(0xFF3498DB), onTap: () => Navigator.pop(ctx, 'home')),
-                ]),
+                      const SizedBox(height: 18),
+                      if (canPlayAgain) ...[
+                        GlossyButton(label: 'PLAY AGAIN', height: 54, fontSize: 18, onTap: () => Navigator.pop(ctx, 'again')),
+                        const SizedBox(height: 10),
+                      ],
+                      GlossyButton(label: 'HOME', height: 54, fontSize: 18, color: const Color(0xFF3498DB), onTap: () => Navigator.pop(ctx, 'home')),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ]),
-    transitionBuilder: (ctx, a, _, child) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: child),
+      ],
+    ),
+    transitionBuilder: (ctx, a, _, child) => ScaleTransition(
+      scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+      child: child,
+    ),
   );
 }
 
@@ -564,24 +831,38 @@ Future<void> showSettingsDialog(BuildContext context) {
       builder: (ctx, _) {
         final s = AppSettings.I;
         Widget row(String emoji, String label, bool v, ValueChanged<bool> f) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(children: [
-                Text(emoji, style: const TextStyle(fontSize: 24)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white))),
-                Switch(value: v, activeThumbColor: kGold, onChanged: (x) {
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
+                ),
+              ),
+              Switch(
+                value: v,
+                activeThumbColor: kGold,
+                onChanged: (x) {
                   f(x);
                   Sfx.play(Snd.click);
-                }),
-              ]),
-            );
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          row('🔊', 'Sound', s.sound, (v) => s.update(sound: v)),
-          row('🎵', 'Music', s.music, (v) => s.update(music: v)),
-          row('📳', 'Vibration', s.vibration, (v) => s.update(vibration: v)),
-          const SizedBox(height: 12),
-          GlossyButton(label: 'DONE', height: 52, fontSize: 18, onTap: () => Navigator.pop(ctx)),
-        ]);
+                },
+              ),
+            ],
+          ),
+        );
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            row('🔊', 'Sound', s.sound, (v) => s.update(sound: v)),
+            row('🎵', 'Music', s.music, (v) => s.update(music: v)),
+            row('📳', 'Vibration', s.vibration, (v) => s.update(vibration: v)),
+            const SizedBox(height: 12),
+            GlossyButton(label: 'DONE', height: 52, fontSize: 18, onTap: () => Navigator.pop(ctx)),
+          ],
+        );
       },
     ),
   );
@@ -594,53 +875,58 @@ Future<void> showProfileDialog(BuildContext context) {
     context,
     title: 'PROFILE',
     child: StatefulBuilder(
-      builder: (ctx, setState) => Column(mainAxisSize: MainAxisSize.min, children: [
-        AvatarBadge(avatar: avatar, size: 80),
-        const SizedBox(height: 12),
-        TextField(
-          controller: name,
-          maxLength: 16,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Your name',
-            counterText: '',
-            filled: true,
-            fillColor: Colors.black26,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-          for (final a in kAvatars)
-            GestureDetector(
-              onTap: () {
-                Sfx.play(Snd.click);
-                setState(() => avatar = a);
-              },
-              child: Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: a == avatar ? kGold : Colors.black26,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(a, style: const TextStyle(fontSize: 26)),
-              ),
+      builder: (ctx, setState) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AvatarBadge(avatar: avatar, size: 80),
+          const SizedBox(height: 12),
+          TextField(
+            controller: name,
+            maxLength: 16,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
+            decoration: InputDecoration(
+              hintText: 'Your name',
+              counterText: '',
+              filled: true,
+              fillColor: Colors.black26,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
             ),
-        ]),
-        const SizedBox(height: 16),
-        GlossyButton(
-          label: 'SAVE',
-          height: 52,
-          fontSize: 18,
-          onTap: () {
-            AppSettings.I.update(name: name.text.trim(), avatar: avatar);
-            Navigator.pop(ctx);
-          },
-        ),
-      ]),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final a in kAvatars)
+                GestureDetector(
+                  onTap: () {
+                    Sfx.play(Snd.click);
+                    setState(() => avatar = a);
+                  },
+                  child: Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: a == avatar ? kGold : Colors.black26, borderRadius: BorderRadius.circular(12)),
+                    child: Text(a, style: const TextStyle(fontSize: 26)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          GlossyButton(
+            label: 'SAVE',
+            height: 52,
+            fontSize: 18,
+            onTap: () {
+              AppSettings.I.update(name: name.text.trim(), avatar: avatar);
+              Navigator.pop(ctx);
+            },
+          ),
+        ],
+      ),
     ),
   );
 }
