@@ -123,7 +123,7 @@ class SnakesController extends ChangeNotifier {
       if (_disposed) return t.cancel();
       step++;
       shown[c] = step;
-      Sfx.play(Snd.step, volume: 0.8);
+      Sfx.play(Snd.step);
       if (step >= target) {
         t.cancel();
         pos[c] = target;

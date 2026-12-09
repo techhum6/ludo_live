@@ -105,7 +105,7 @@ abstract class LudoController extends ChangeNotifier {
     _animTimer = Timer.periodic(const Duration(milliseconds: 165), (t) {
       if (i < path.length) {
         display[m.color]![m.token] = path[i++];
-        Sfx.play(Snd.step, volume: 0.8);
+        Sfx.play(Snd.step);
       } else {
         t.cancel();
         _animTimer = null;

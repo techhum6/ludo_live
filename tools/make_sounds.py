@@ -142,22 +142,72 @@ b = tone(1300, .06, decay=55, harm=(1, .15), freq_end=650)
 add(b, 0, norm(resonate(pad(impulse_noise(1.5), .02), 3000, .97), .25))
 save('click.wav', b, peak=.75)
 
-# Dice: shaken in the hand, then tumbling onto the board
-b = blank(.8)
-t = .0
-for k in range(7):  # shake
-    add(b, t, clack(random.uniform(2600, 4200), random.uniform(500, 800), random.uniform(.35, .6)))
-    t += random.uniform(.035, .055)
-t += .06
-for k, gap in enumerate([.11, .085, .065, .05, .04]):  # bounces, getting quicker and softer
-    add(b, t, clack(random.uniform(1700, 2600), random.uniform(260, 380), 1.0 - k * .14))
-    t += gap
-save('dice.wav', b, peak=.8)
+# ---------- physically modelled impacts (dice & pawns on a wooden board) ----------
 
-# Pawn step: warm wooden "tok"
-b = marimba(midi(76), .22, decay=18)
-add(b, 0, norm(resonate(pad(impulse_noise(2), .03), 1800, .98), .18))
-save('step.wav', b, peak=.6)
+def impact(modes, energy=1.0, click=0.5, dur=0.25, jitter=0.03, softness=0.0004):
+    """One hit: a burst of broadband 'click' plus a sum of damped resonant modes.
+    modes = [(freq, decay_per_sec, amp), ...]"""
+    n = int(dur * SR)
+    out = [0.0] * n
+    for f, d, a in modes:
+        f *= 1 + random.uniform(-jitter, jitter)
+        ph = random.uniform(0, TAU)
+        w = TAU * f / SR
+        for i in range(n):
+            t = i / SR
+            env = math.exp(-d * t) * (1 - math.exp(-t / softness))
+            if env < 1e-4 and t > .01: break
+            out[i] += a * energy * env * math.sin(w * i + ph)
+    # contact click: very short bright noise
+    cn = int(.0012 * SR); prev = 0.0
+    for i in range(cn):
+        v = random.uniform(-1, 1); hp = v - prev; prev = v
+        out[i] += hp * click * energy * (1 - i / cn) ** 2
+    return out
+
+def room(x, wet=0.16):
+    """Small-room reverb: early reflections + a short Schroeder tail."""
+    y = list(x) + [0.0] * int(.35 * SR)
+    for ms, g in [(6.1, .32), (9.7, .26), (14.3, .2), (19.9, .15), (27.1, .1)]:
+        k = int(ms / 1000 * SR)
+        for i in range(len(x)): y[i + k] += x[i] * g * wet * 2.2
+    tail = [0.0] * len(y)
+    for dl, g in [(1116, .74), (1188, .72), (1277, .7), (1356, .68)]:
+        buf = [0.0] * dl; idx = 0; lp = 0.0
+        for i in range(len(y)):
+            o = buf[idx]; lp = o * .6 + lp * .4
+            buf[idx] = (x[i] if i < len(x) else 0.0) + lp * g
+            idx = (idx + 1) % dl
+            tail[i] += o * .25
+    for i in range(len(y)): y[i] += tail[i] * wet
+    return y
+
+# plastic dice + wooden board resonances
+DICE = [(2350, 75, 1.0), (3820, 95, .7), (5480, 130, .5), (7700, 170, .32), (10200, 220, .18)]
+BOARD = [(165, 28, .55), (330, 36, .45), (590, 48, .35), (1020, 70, .25), (1550, 90, .15)]
+
+def dice_hit(e, hard=1.0):
+    return impact(DICE + [(f, d, a * .9) for f, d, a in BOARD], energy=e, click=.9 * hard, dur=.22)
+
+# Dice roll: thrown onto the board, bounces, tumbles over its edges, settles
+b = blank(.75)
+seq = [(.000, 1.0), (.095, .72), (.165, .55), (.215, .46)]
+t, e = .245, .40
+while t < .52:                      # tumbling: quick edge-over clicks
+    seq.append((t, e)); t += random.uniform(.026, .04); e *= .86
+seq += [(.555, .22), (.585, .12), (.6, .06)]   # final wobble and settle
+for t0, en in seq:
+    add(b, t0 + random.uniform(-.003, .003), dice_hit(en, hard=1.0 if en > .3 else .7))
+# faint rolling scrape between hits
+sc = norm(envelope(noise(.36, decay=0, lp=.35), .05, 4), .05)
+add(b, .22, sc)
+save('dice.wav', room(b, .14), peak=.85)
+
+# Pawn step "chap": a plastic piece hopping onto the next square
+PAWN = [(1480, 60, 1.0), (2650, 80, .65), (4100, 110, .45), (6200, 150, .25)]
+b = impact(PAWN + [(f, d, a * .8) for f, d, a in BOARD[:4]], energy=1.0, click=1.1, dur=.16, jitter=0)
+add(b, .011, impact(PAWN, energy=.22, click=.4, dur=.08, jitter=.02))   # tiny second contact
+save('step.wav', room(b, .1)[:int(.3 * SR)], peak=.7)
 
 # Capture: whoosh, punch, cartoon fall
 b = blank(1.0)
