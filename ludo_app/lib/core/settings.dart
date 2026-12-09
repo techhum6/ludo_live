@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -92,6 +93,7 @@ enum Snd { click, dice, step, capture, home, win, turn, six, ladder, snake, fire
 /// Sound effects + background music.
 class Sfx {
   static final Map<Snd, AudioPool> _pools = {};
+  static final Map<Snd, Duration> _lengths = {};
   static AudioPlayer? _music;
   static bool _musicWanted = false;
   static bool _musicSuppressed = false;
@@ -101,6 +103,7 @@ class Sfx {
       // Mix with other audio so sounds never steal focus from video-call audio.
       await AudioPlayer.global.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
       for (final s in Snd.values) {
+        _lengths[s] = await _wavLength('assets/sounds/${s.name}.wav');
         _pools[s] = await AudioPool.create(
           source: AssetSource('sounds/${s.name}.wav'),
           maxPlayers: s == Snd.step || s == Snd.firework ? 4 : 2,
@@ -112,9 +115,28 @@ class Sfx {
     }
   }
 
-  static void play(Snd s, {double volume = 1}) {
+  /// Length of a 16-bit PCM WAV asset, read from its header.
+  static Future<Duration> _wavLength(String asset) async {
+    try {
+      final data = await rootBundle.load(asset);
+      final byteRate = data.getUint32(28, Endian.little);
+      return Duration(microseconds: ((data.lengthInBytes - 44) / byteRate * 1e6).round());
+    } catch (_) {
+      return const Duration(seconds: 3);
+    }
+  }
+
+  static Future<void> play(Snd s, {double volume = 1}) async {
     if (!AppSettings.I.sound) return;
-    _pools[s]?.start(volume: volume).catchError((Object _) => () async {});
+    final pool = _pools[s];
+    if (pool == null) return;
+    try {
+      // In low-latency mode the pool never gets its player back by itself, so
+      // every sound used to leave a player behind until Android ran out and the
+      // audio started crackling. Hand the player back once the sound has ended.
+      final stop = await pool.start(volume: volume);
+      Timer(_lengths[s]! + const Duration(milliseconds: 120), () => stop().catchError((Object _) {}));
+    } catch (_) {}
   }
 
   static void haptic([bool heavy = false]) {

@@ -7,6 +7,7 @@ import '../ludo/ludo_controller.dart';
 import '../ludo_board.dart';
 import '../snakes/snakes_game.dart';
 import '../ui/common.dart';
+import '../ui/seat_panel.dart';
 
 class SnakesScreen extends StatefulWidget {
   const SnakesScreen({super.key, required this.seats});
@@ -91,30 +92,52 @@ class _SnakesScreenState extends State<SnakesScreen> with SingleTickerProviderSt
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  _players(),
                   Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        final size = math.min(box.maxWidth - 20, box.maxHeight - 10);
-                        return Center(
-                          child: Container(
-                            width: size,
-                            height: size,
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              color: Colors.white,
-                              boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8))],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          const avatar = 60.0;
+                          const panelH = avatar + 30;
+                          final size = math.min(box.maxWidth - 16, box.maxHeight - panelH * 2 - 70).clamp(200.0, 900.0);
+                          return Center(
+                            child: SizedBox(
+                              width: size,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    height: panelH,
+                                    child: Row(children: [_seat('red', true), const Spacer(), _seat('green', false)]),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    width: size,
+                                    height: size,
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(10),
+                                      color: Colors.white,
+                                      boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8))],
+                                    ),
+                                    // Not clipped: pins on the top row stand taller than their square.
+                                    child: CustomPaint(painter: SnakesBoardPainter(_g, _pulse)),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  SizedBox(
+                                    height: panelH,
+                                    child: Row(children: [_seat('blue', true), const Spacer(), _seat('yellow', false)]),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  StatusPill(text: _g.statusText, color: playerColor(_g.current)),
+                                ],
+                              ),
                             ),
-                            // Not clipped: pins on the top row stand taller than their square.
-                            child: CustomPaint(painter: SnakesBoardPainter(_g, _pulse)),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
-                  _diceBar(),
                 ],
               ),
             ),
@@ -124,76 +147,31 @@ class _SnakesScreenState extends State<SnakesScreen> with SingleTickerProviderSt
     );
   }
 
-  Widget _players() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          for (final s in _g.seats)
-            AnimatedBuilder(
-              animation: _pulse,
-              builder: (_, __) {
-                final active = _g.current == s.color && _g.phase != 'over';
-                final glow = active ? 0.5 + 0.5 * math.sin(_pulse.value * 2 * math.pi) : 0.0;
-                final p = _g.pos[s.color]!;
-                final multi = _g.seats.where((x) => x.isLocalHuman).length > 1;
-                return Column(
-                  children: [
-                    AvatarBadge(avatar: s.avatar, color: playerColor(s.color), size: 50, glow: glow),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      constraints: const BoxConstraints(maxWidth: 86),
-                      decoration: BoxDecoration(color: active ? playerColor(s.color) : Colors.black38, borderRadius: BorderRadius.circular(10)),
-                      child: Text(
-                        s.isLocalHuman && !multi ? 'You' : s.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: active && s.color == 'yellow' ? Colors.black87 : Colors.white,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      p == 0 ? 'Start' : 'Square $p',
-                      style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                );
-              },
-            ),
-        ],
+  /// One player's corner: avatar, name, the square they're on, and their own dice tray.
+  Widget _seat(String color, bool left) {
+    final s = _g.seats.where((x) => x.color == color).firstOrNull;
+    if (s == null) return const SizedBox(width: 10);
+    final active = _g.current == color && _g.phase != 'over';
+    final col = playerColor(color);
+    final multi = _g.seats.where((x) => x.isLocalHuman).length > 1;
+    final p = _g.pos[color]!;
+    return SeatPanel(
+      avatar: AnimatedBuilder(
+        animation: _pulse,
+        builder: (_, __) =>
+            AvatarBadge(avatar: s.avatar, color: col, size: 60, glow: active ? 0.5 + 0.5 * math.sin(_pulse.value * 2 * math.pi) : 0.0),
       ),
-    );
-  }
-
-  Widget _diceBar() {
-    final col = playerColor(_g.current);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: col, width: 2),
-              ),
-              child: Text(
-                _g.statusText,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          DiceView(face: _g.diceFace, enabled: _g.canRoll, rolling: _g.diceRolling, pulse: _pulse, onTap: _g.roll, size: 70, color: col),
-        ],
-      ),
+      label: '${s.isBot ? '🤖 ' : ''}${s.isLocalHuman && !multi ? 'You' : s.name}',
+      color: col,
+      active: active,
+      canRoll: _g.canRoll,
+      diceFace: _g.diceFace,
+      diceRolling: _g.diceRolling,
+      onRoll: _g.roll,
+      pulse: _pulse,
+      left: left,
+      rank: _g.winner == color ? 0 : -1,
+      tag: p == 0 ? 'START' : '$p',
     );
   }
 }
