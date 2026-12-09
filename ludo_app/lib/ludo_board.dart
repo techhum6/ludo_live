@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 
 /// Board geometry (15x15 grid) and the painter that draws board + tokens.
 
-const kColorValues = <String, Color>{'red': Color(0xFFE53935), 'green': Color(0xFF2E9E4F), 'yellow': Color(0xFFF6C90E), 'blue': Color(0xFF1E88E5)};
+const kColorValues = <String, Color>{'red': Color(0xFFED1C24), 'green': Color(0xFF00A651), 'yellow': Color(0xFFFFDE17), 'blue': Color(0xFF25AAF5)};
+
+/// Corner yard colours (yellow's yard is a deeper gold so the bright yellow pads stand out).
+const _kYard = <String, Color>{'red': Color(0xFFED1C24), 'green': Color(0xFF00A651), 'yellow': Color(0xFFCCAD08), 'blue': Color(0xFF25AAF5)};
+const _kRing = Color(0xFF8E2A2A);
 const kAllColors = ['red', 'green', 'yellow', 'blue'];
 
 Color playerColor(String? c) => kColorValues[c] ?? Colors.grey;
@@ -153,6 +157,101 @@ void drawPawn(Canvas canvas, Offset center, double r, Color base, {Offset? shado
   );
 }
 
+/// A silver map-pin token with a coloured ball in its head. [tip] is where the pin
+/// touches the board; [u] is the size unit (one board square at full size).
+void drawPin(Canvas canvas, Offset tip, double u, Color color, {Offset? shadowTip}) {
+  final head = tip.translate(0, -u * 0.86);
+  final R = u * 0.48;
+  final d = (head - tip).distance;
+  final theta = math.asin(R / d);
+  final len = math.sqrt(d * d - R * R);
+  Offset side(double sign) {
+    final a = -math.pi / 2 + sign * theta;
+    return tip + Offset(math.cos(a), math.sin(a)) * len;
+  }
+
+  Path pinPath(Offset tp) {
+    final shift = tp - tip;
+    final l = side(-1) + shift, r = side(1) + shift;
+    return Path.combine(
+      PathOperation.union,
+      Path()..addOval(Rect.fromCircle(center: head + shift, radius: R)),
+      Path()
+        ..moveTo(tp.dx, tp.dy)
+        ..lineTo(l.dx, l.dy)
+        ..lineTo(r.dx, r.dy)
+        ..close(),
+    );
+  }
+
+  // Soft drop shadow, cast down-right.
+  final st = (shadowTip ?? tip).translate(u * 0.07, u * 0.05);
+  canvas.drawPath(
+    pinPath(st),
+    Paint()
+      ..color = Colors.black.withValues(alpha: 0.38)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, u * 0.06),
+  );
+
+  final pin = pinPath(tip);
+  final box = Rect.fromLTRB(head.dx - R, head.dy - R, head.dx + R, tip.dy);
+  canvas.drawPath(
+    pin,
+    Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0xFFA9AEB4), Color(0xFFF4F5F7), Colors.white, Color(0xFFD9DCE0), Color(0xFF8E949B)],
+        stops: [0, .28, .45, .72, 1],
+      ).createShader(box),
+  );
+  // Light from above: darken the lower point a little.
+  canvas.drawPath(
+    pin,
+    Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.white.withValues(alpha: 0.0), Colors.black.withValues(alpha: 0.18)],
+      ).createShader(box),
+  );
+  canvas.drawPath(
+    pin,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = u * 0.035
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFF5F646A),
+  );
+
+  // Socket + coloured ball.
+  final br = u * 0.31;
+  canvas.drawCircle(head, br * 1.13, Paint()..color = const Color(0xFF7D8288));
+  final dark = Color.lerp(color, Colors.black, 0.5)!;
+  final light = Color.lerp(color, Colors.white, 0.45)!;
+  canvas.drawCircle(
+    head,
+    br,
+    Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.3, -0.4),
+        radius: 1.0,
+        colors: [light, color, dark],
+        stops: const [0, .5, 1],
+      ).createShader(Rect.fromCircle(center: head, radius: br)),
+  );
+  canvas.drawCircle(
+    head,
+    br,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = u * 0.03
+      ..color = Color.lerp(color, Colors.black, 0.65)!,
+  );
+  canvas.drawOval(
+    Rect.fromCenter(center: head.translate(-br * 0.32, -br * 0.42), width: br * 0.75, height: br * 0.42),
+    Paint()..color = Colors.white.withValues(alpha: 0.7),
+  );
+}
+
 class TokenHit {
   TokenHit(this.color, this.idx, this.center, this.radius, this.movable);
   final String color;
@@ -176,6 +275,9 @@ class BoardPainter extends CustomPainter {
   /// Filled in on every paint, used for tap detection.
   final List<TokenHit> hits = [];
 
+  static const _grid = Color(0xFF8C8C8C);
+  static const _ink = Color(0xFF4A4A4A);
+
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.width / 15;
@@ -184,142 +286,82 @@ class BoardPainter extends CustomPainter {
     final fill = Paint();
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..color = const Color(0xFFC3C9D6)
-      ..strokeWidth = math.max(1, c * 0.035);
-    const tl = Alignment.topLeft, br = Alignment.bottomRight;
+      ..color = _grid
+      ..strokeWidth = math.max(1, c * 0.025);
 
-    canvas.drawRect(Offset.zero & size, fill..color = const Color(0xFFF7F8FC));
+    canvas.drawRect(Offset.zero & size, fill..color = Colors.white);
 
-    // Bases: glossy colour yard, white inner court, raised token pads.
+    // Corner yards: flat colour, white court, ringed pads.
     for (final col in kAllColors) {
       final b = _kBase[col]!;
-      final base = kColorValues[col]!;
-      final dark = Color.lerp(base, Colors.black, 0.28)!;
-      final light = Color.lerp(base, Colors.white, 0.22)!;
+      final yard = _kYard[col]!;
       final outer = Rect.fromLTWH(b.dx * c, b.dy * c, 6 * c, 6 * c);
-      canvas.drawRect(outer, Paint()..shader = LinearGradient(begin: tl, end: br, colors: [light, base, dark]).createShader(outer));
-      // soft diagonal sheen stripes
-      canvas.save();
-      canvas.clipRect(outer);
-      final stripe = Paint()
-        ..color = Colors.white.withValues(alpha: 0.07)
-        ..strokeWidth = c * 0.45;
-      for (var k = -6; k < 7; k++) {
-        final x = outer.left + k * c * 1.1;
-        canvas.drawLine(Offset(x, outer.bottom), Offset(x + 6 * c, outer.top), stripe);
-      }
-      canvas.restore();
-
-      final court = RRect.fromRectAndRadius(Rect.fromLTWH((b.dx + 0.8) * c, (b.dy + 0.8) * c, 4.4 * c, 4.4 * c), Radius.circular(c * 0.8));
-      canvas.drawRRect(court.shift(Offset(0, c * 0.12)), fill..color = dark.withValues(alpha: 0.55));
-      canvas.drawRRect(
+      canvas.drawRect(outer, fill..color = yard);
+      final court = Rect.fromLTWH((b.dx + 1) * c, (b.dy + 1) * c, 4 * c, 4 * c);
+      canvas.drawRect(court, fill..color = Colors.white);
+      canvas.drawRect(
         court,
         Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.white, Color(0xFFEDEFF5)],
-          ).createShader(court.outerRect),
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = c * 0.03
+          ..color = Color.lerp(yard, Colors.black, 0.3)!,
       );
+      final pad = kColorValues[col]!;
       for (final s in _kSpots) {
         final p = (b + s) * c;
-        canvas.drawCircle(p.translate(0, c * 0.07), c * 0.66, fill..color = dark.withValues(alpha: 0.45));
+        canvas.drawCircle(p, c * 0.53, fill..color = pad);
         canvas.drawCircle(
           p,
-          c * 0.66,
-          Paint()
-            ..shader = RadialGradient(
-              center: const Alignment(-0.3, -0.4),
-              colors: [light, base, dark],
-              stops: const [0, .6, 1],
-            ).createShader(Rect.fromCircle(center: p, radius: c * 0.66)),
-        );
-        canvas.drawCircle(p, c * 0.47, fill..color = Color.lerp(base, Colors.white, 0.78)!);
-        canvas.drawCircle(
-          p,
-          c * 0.47,
+          c * 0.53,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = c * 0.06
-            ..color = dark.withValues(alpha: 0.35),
+            ..strokeWidth = c * 0.03
+            ..color = Color.lerp(pad, Colors.black, 0.35)!,
         );
       }
       final name = names[col];
       if (name != null) {
-        _text(canvas, name, Offset((b.dx + 3) * c, (b.dy + 0.4) * c), c * 0.5, Colors.white, maxWidth: 5.6 * c);
+        _text(canvas, name, Offset((b.dx + 3) * c, (b.dy + 0.5) * c), c * 0.5, Colors.white, maxWidth: 5.6 * c);
       }
       if (!active.contains(col)) {
-        canvas.drawRect(outer, fill..color = Colors.white.withValues(alpha: 0.5));
+        canvas.drawRect(outer, fill..color = Colors.white.withValues(alpha: 0.55));
       } else if (col == current) {
+        // Whose turn: the white court's edge pulses.
         final w = 0.5 + 0.5 * math.sin(t);
-        final glowRect = RRect.fromRectAndRadius(outer.deflate(c * 0.2), Radius.circular(c * 0.3));
-        canvas.drawRRect(
-          glowRect,
+        canvas.drawRect(
+          court.inflate(c * 0.1),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = c * 0.3
-            ..color = Colors.white.withValues(alpha: 0.25 + 0.3 * w)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, c * 0.18),
-        );
-        canvas.drawRRect(
-          glowRect,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = c * (0.08 + 0.04 * w)
-            ..color = Colors.white.withValues(alpha: 0.75 + 0.25 * w),
+            ..strokeWidth = c * (0.1 + 0.08 * w)
+            ..color = Colors.white.withValues(alpha: 0.55 + 0.45 * w),
         );
       }
     }
 
-    // Track
+    // Track: white squares, the four start squares in colour, outlined safe stars.
     for (var i = 0; i < 52; i++) {
       final r = cell(kTrack[i]);
       final startOf = _kStart.entries.where((e) => e.value == i).map((e) => e.key).firstOrNull;
-      if (startOf != null) {
-        final base = kColorValues[startOf]!;
-        canvas.drawRect(
-          r,
-          Paint()
-            ..shader = LinearGradient(
-              begin: tl,
-              end: br,
-              colors: [Color.lerp(base, Colors.white, 0.2)!, Color.lerp(base, Colors.black, 0.15)!],
-            ).createShader(r),
-        );
-      } else {
-        canvas.drawRect(r, Paint()..shader = const LinearGradient(begin: tl, end: br, colors: [Colors.white, Color(0xFFEEF0F6)]).createShader(r));
-      }
+      canvas.drawRect(r, fill..color = startOf != null ? kColorValues[startOf]! : Colors.white);
       canvas.drawRect(r, line);
-      if (_kSafe.contains(i)) {
-        if (startOf == null) canvas.drawCircle(r.center, c * 0.4, fill..color = const Color(0xFFE2E6EF));
-        _star(canvas, r.center, c * 0.32, startOf != null ? Colors.white : const Color(0xFF8C98AE));
-      }
+      if (startOf == null && _kSafe.contains(i)) _outlineStar(canvas, r.center, c * 0.44, c);
     }
     // Home columns
     for (final col in kAllColors) {
-      final base = kColorValues[col]!;
       for (final o in _kHomeCol[col]!) {
-        final r = cell(o);
-        canvas.drawRect(
-          r,
-          Paint()
-            ..shader = LinearGradient(
-              begin: tl,
-              end: br,
-              colors: [Color.lerp(base, Colors.white, 0.25)!, Color.lerp(base, Colors.black, 0.12)!],
-            ).createShader(r),
-        );
-        canvas.drawRect(r, line);
+        canvas.drawRect(cell(o), fill..color = kColorValues[col]!);
+        canvas.drawRect(cell(o), line);
       }
     }
-    // Arrows on the square where each colour turns into its home column.
+    // Thin arrows on the square where each colour turns into its home column.
     const entry = {
       'red': (Offset(0, 7), 0.0),
       'green': (Offset(7, 0), math.pi / 2),
       'yellow': (Offset(14, 7), math.pi),
       'blue': (Offset(7, 14), -math.pi / 2),
     };
-    entry.forEach((col, e) => _arrow(canvas, cell(e.$1).center, c * 0.34, e.$2, kColorValues[col]!));
+    entry.forEach((col, e) => _arrow(canvas, cell(e.$1).center, c * 0.3, e.$2, Color.lerp(kColorValues[col]!, Colors.black, 0.05)!));
+
     // Centre triangles
     Offset pt(double x, double y) => Offset(x * c, y * c);
     final mid = pt(7.5, 7.5);
@@ -335,44 +377,21 @@ class BoardPainter extends CustomPainter {
         ..lineTo(v[1].dx, v[1].dy)
         ..lineTo(mid.dx, mid.dy)
         ..close();
-      final base = kColorValues[col]!;
-      final edge = Offset((v[0].dx + v[1].dx) / 2, (v[0].dy + v[1].dy) / 2);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment((edge.dx - mid.dx) / (1.5 * c), (edge.dy - mid.dy) / (1.5 * c)),
-            end: Alignment.center,
-            colors: [Color.lerp(base, Colors.black, 0.15)!, Color.lerp(base, Colors.white, 0.3)!],
-          ).createShader(Rect.fromCenter(center: mid, width: 3 * c, height: 3 * c)),
-      );
+      canvas.drawPath(path, fill..color = kColorValues[col]!);
       canvas.drawPath(
         path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..color = Colors.white
-          ..strokeWidth = c * 0.06,
+          ..strokeWidth = c * 0.025
+          ..color = _ink.withValues(alpha: 0.6),
       );
     });
-    // Gold medallion in the very centre.
-    canvas.drawCircle(mid.translate(0, c * 0.05), c * 0.36, fill..color = Colors.black26);
-    canvas.drawCircle(
-      mid,
-      c * 0.34,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.3, -0.4),
-          colors: [Color(0xFFFFF4C2), Color(0xFFFFC93C), Color(0xFFC07A00)],
-          stops: [0, .5, 1],
-        ).createShader(Rect.fromCircle(center: mid, radius: c * 0.34)),
-    );
-    _star(canvas, mid, c * 0.2, Colors.white);
     canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, size.height),
+      Offset.zero & size,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = c * 0.08
-        ..color = const Color(0xFF3A2A12),
+        ..strokeWidth = c * 0.05
+        ..color = const Color(0xFF6E6E6E),
     );
 
     _paintTokens(canvas, c, t);
@@ -393,51 +412,59 @@ class BoardPainter extends CustomPainter {
       final key = e.pos == -1 ? '${e.color}b${e.idx}' : (e.pos == 56 ? 'home-${e.color}' : '${e.p.dx},${e.p.dy}');
       groups.putIfAbsent(key, () => []).add(i);
     }
-    final draws = <({String color, int idx, Offset center, double r, bool movable})>[];
+    final draws = <({String color, int idx, Offset spot, double u, bool movable, bool ring})>[];
     for (final g in groups.values) {
       final n = g.length;
       final isHome = list[g.first].pos == 56;
-      final scale = isHome ? 0.5 : (n == 1 ? 1.0 : (n == 2 ? 0.78 : 0.66));
-      final spread = isHome ? 0.16 : 0.2;
+      final scale = isHome ? 0.55 : (n == 1 ? 1.0 : (n == 2 ? 0.8 : 0.68));
+      final spread = isHome ? 0.18 : 0.22;
       for (var k = 0; k < n; k++) {
         final e = list[g[k]];
         var p = e.p;
         if (n > 1) {
-          final a = k / n * 2 * math.pi - math.pi / 4;
-          p += Offset(math.cos(a), math.sin(a)) * spread;
+          final a = k / n * 2 * math.pi + math.pi;
+          p += Offset(math.cos(a), math.sin(a) * 0.6) * spread;
         }
-        draws.add((
-          color: e.color,
-          idx: e.idx,
-          center: p * c,
-          r: c * (e.pos == -1 ? 0.6 : 0.52) * scale,
-          movable: movable.contains('${e.color}:${e.idx}'),
-        ));
+        draws.add((color: e.color, idx: e.idx, spot: p * c, u: c * scale, movable: movable.contains('${e.color}:${e.idx}'), ring: !isHome && k == 0));
       }
     }
-    draws.sort((a, b) => (a.movable ? 1 : 0) - (b.movable ? 1 : 0));
+    // Rings first (under every pin), then pins from back (top) to front (bottom).
     for (final d in draws) {
-      var center = d.center;
-      final r = d.r;
-      if (d.movable) {
-        center = center.translate(0, -c * 0.16 * math.sin(t).abs());
-        final ringR = r * (1.35 + 0.08 * math.sin(t * 2));
-        final colr = kColorValues[d.color]!;
-        canvas.drawCircle(d.center, ringR, Paint()..color = colr.withValues(alpha: 0.28));
-        // Spinning dashed ring.
-        final ring = Paint()
+      if (!d.ring) continue;
+      canvas.drawCircle(
+        d.spot,
+        c * 0.36,
+        Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = c * 0.075
+          ..color = _kRing,
+      );
+    }
+    draws.sort((a, b) {
+      if (a.movable != b.movable) return a.movable ? 1 : -1;
+      return a.spot.dy.compareTo(b.spot.dy);
+    });
+    for (final d in draws) {
+      final u = d.u;
+      var tip = d.spot.translate(0, u * 0.1);
+      if (d.movable) {
+        // Spinning dashed ring around the spot, and the pin hops.
+        final ringR = c * (0.5 + 0.04 * math.sin(t * 2));
+        final ring = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = c * 0.07
           ..strokeCap = StrokeCap.round;
-        final rect = Rect.fromCircle(center: d.center, radius: ringR);
+        final rect = Rect.fromCircle(center: d.spot, radius: ringR);
         for (var k = 0; k < 8; k++) {
           final a = t / 2 + k * math.pi / 4;
-          canvas.drawArc(rect, a, math.pi / 6, false, ring..color = Colors.black.withValues(alpha: 0.55));
+          canvas.drawArc(rect, a, math.pi / 6, false, ring..color = Colors.black.withValues(alpha: 0.6));
           canvas.drawArc(rect.deflate(c * 0.02), a, math.pi / 6, false, ring..color = Colors.white);
         }
+        tip = tip.translate(0, -c * 0.2 * math.sin(t).abs());
       }
-      drawPawn(canvas, center, r, kColorValues[d.color]!, shadowAt: d.center);
-      hits.add(TokenHit(d.color, d.idx, d.center, r, d.movable));
+      drawPin(canvas, tip, u, kColorValues[d.color]!, shadowTip: d.spot.translate(0, u * 0.1));
+      // Tap target: the pin's body (a bit above the spot).
+      hits.add(TokenHit(d.color, d.idx, d.spot.translate(0, -u * 0.4), u * 0.55, d.movable));
     }
   }
 
@@ -448,30 +475,42 @@ class BoardPainter extends CustomPainter {
     final p = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = r * 0.28
+      ..strokeWidth = r * 0.2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     canvas.drawLine(Offset(-r, 0), Offset(r, 0), p);
     canvas.drawPath(
       Path()
-        ..moveTo(r * 0.3, -r * 0.6)
+        ..moveTo(r * 0.45, -r * 0.45)
         ..lineTo(r, 0)
-        ..lineTo(r * 0.3, r * 0.6),
+        ..lineTo(r * 0.45, r * 0.45),
       p,
     );
     canvas.restore();
   }
 
-  void _star(Canvas canvas, Offset center, double r, Color color) {
+  Path _starPath(Offset center, double r) {
     final path = Path();
     for (var i = 0; i < 10; i++) {
-      final rad = i.isEven ? r : r * 0.45;
+      final rad = i.isEven ? r : r * 0.42;
       final a = -math.pi / 2 + i * math.pi / 5;
       final p = center + Offset(math.cos(a), math.sin(a)) * rad;
       i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
     }
-    path.close();
-    canvas.drawPath(path, Paint()..color = color);
+    return path..close();
+  }
+
+  void _outlineStar(Canvas canvas, Offset center, double r, double c) {
+    final path = _starPath(center.translate(0, r * 0.06), r);
+    canvas.drawPath(path, Paint()..color = Colors.white);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = c * 0.035
+        ..strokeJoin = StrokeJoin.round
+        ..color = _ink,
+    );
   }
 
   void _text(Canvas canvas, String s, Offset center, double size, Color color, {required double maxWidth}) {

@@ -139,25 +139,16 @@ class _LudoTableState extends State<LudoTable> with SingleTickerProviderStateMix
     final painter = BoardPainter(tokens: c.display, active: active, movable: c.movable, current: c.current, names: const {}, pulse: _pulse);
     _painter = painter;
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF0B3), Color(0xFFFFC93C), Color(0xFFB86E00), Color(0xFFFFD86B)],
-          stops: [0, .35, .75, 1],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: const [
-          BoxShadow(color: Colors.black87, blurRadius: 22, offset: Offset(0, 10)),
-          BoxShadow(color: Color(0x55FFC93C), blurRadius: 30, spreadRadius: 2),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFF9A9A9A),
+        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 16, offset: Offset(0, 6))],
       ),
       child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFF6B3F00)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: Colors.white),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           child: Stack(
             children: [
               Positioned.fill(
