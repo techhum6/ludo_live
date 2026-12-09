@@ -136,8 +136,11 @@ class _LudoTableState extends State<LudoTable> with SingleTickerProviderStateMix
 
   Widget _board() {
     final active = c.colors.isEmpty ? kAllColors : c.colors;
-    final painter = BoardPainter(tokens: c.display, active: active, movable: c.movable, current: c.current, names: const {}, pulse: _pulse);
-    _painter = painter;
+    BoardPainter make(BoardLayer layer) =>
+        BoardPainter(tokens: c.display, active: active, movable: c.movable, current: c.current, names: const {}, pulse: _pulse, layer: layer);
+    final pins = make(BoardLayer.tokens);
+    _painter = pins;
+    const radius = BorderRadius.all(Radius.circular(14));
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
@@ -145,23 +148,27 @@ class _LudoTableState extends State<LudoTable> with SingleTickerProviderStateMix
         color: const Color(0xFF9A9A9A),
         boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 16, offset: Offset(0, 6))],
       ),
-      child: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: Colors.white),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: GestureDetector(
-                  onTapUp: (d) => _onTap(d.localPosition),
-                  child: CustomPaint(painter: painter),
-                ),
-              ),
-              if (_smallFx != null) Positioned.fill(child: _smallFx!),
-              if (widget.boardOverlay != null) Positioned.fill(child: widget.boardOverlay!),
-            ],
+      child: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [
+          // Squares, clipped to the rounded board.
+          ClipRRect(
+            borderRadius: radius,
+            child: ColoredBox(
+              color: Colors.white,
+              child: CustomPaint(painter: make(BoardLayer.board)),
+            ),
           ),
-        ),
+          // Pins are taller than a square, so they may poke out past the board's top edge.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (d) => _onTap(d.localPosition),
+            child: CustomPaint(painter: pins),
+          ),
+          if (_smallFx != null) ClipRRect(borderRadius: radius, child: _smallFx!),
+          if (widget.boardOverlay != null) ClipRRect(borderRadius: radius, child: widget.boardOverlay!),
+        ],
       ),
     );
   }

@@ -107,10 +107,8 @@ class _SnakesScreenState extends State<SnakesScreen> with SingleTickerProviderSt
                               color: Colors.white,
                               boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8))],
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(3),
-                              child: CustomPaint(painter: SnakesBoardPainter(_g, _pulse)),
-                            ),
+                            // Not clipped: pins on the top row stand taller than their square.
+                            child: CustomPaint(painter: SnakesBoardPainter(_g, _pulse)),
                           ),
                         );
                       },

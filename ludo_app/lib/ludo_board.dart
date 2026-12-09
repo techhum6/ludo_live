@@ -252,6 +252,8 @@ void drawPin(Canvas canvas, Offset tip, double u, Color color, {Offset? shadowTi
   );
 }
 
+enum BoardLayer { all, board, tokens }
+
 class TokenHit {
   TokenHit(this.color, this.idx, this.center, this.radius, this.movable);
   final String color;
@@ -262,8 +264,19 @@ class TokenHit {
 }
 
 class BoardPainter extends CustomPainter {
-  BoardPainter({required this.tokens, required this.active, required this.movable, required this.current, required this.names, required this.pulse})
-    : super(repaint: pulse);
+  BoardPainter({
+    required this.tokens,
+    required this.active,
+    required this.movable,
+    required this.current,
+    required this.names,
+    required this.pulse,
+    this.layer = BoardLayer.all,
+  }) : super(repaint: pulse);
+
+  /// Which part to paint: pins stand taller than their square, so the table
+  /// paints them on an unclipped layer above the (clipped) board.
+  final BoardLayer layer;
 
   final Map<String, List<int>> tokens;
   final List<String> active;
@@ -282,6 +295,10 @@ class BoardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.width / 15;
     final t = pulse.value * 2 * math.pi;
+    if (layer == BoardLayer.tokens) {
+      _paintTokens(canvas, c, t);
+      return;
+    }
     Rect cell(Offset o) => Rect.fromLTWH(o.dx * c, o.dy * c, c, c);
     final fill = Paint();
     final line = Paint()
@@ -394,7 +411,7 @@ class BoardPainter extends CustomPainter {
         ..color = const Color(0xFF6E6E6E),
     );
 
-    _paintTokens(canvas, c, t);
+    if (layer == BoardLayer.all) _paintTokens(canvas, c, t);
   }
 
   void _paintTokens(Canvas canvas, double c, double t) {

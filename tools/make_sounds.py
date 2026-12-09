@@ -204,10 +204,12 @@ add(b, .22, sc)
 save('dice.wav', room(b, .14), peak=.85)
 
 # Pawn step "chap": a plastic piece hopping onto the next square
-PAWN = [(1480, 60, 1.0), (2650, 80, .65), (4100, 110, .45), (6200, 150, .25)]
-b = impact(PAWN + [(f, d, a * .8) for f, d, a in BOARD[:4]], energy=1.0, click=1.1, dur=.16, jitter=0)
-add(b, .011, impact(PAWN, energy=.22, click=.4, dur=.08, jitter=.02))   # tiny second contact
-save('step.wav', room(b, .1)[:int(.3 * SR)], peak=.7)
+# Short, bright and hard: mostly the plastic ringing, very little board boom.
+PAWN = [(2250, 120, 1.0), (3700, 150, .75), (5300, 190, .55), (7600, 240, .35), (9800, 300, .2)]
+KNOCK = [(480, 70, .35), (950, 95, .3)]
+b = impact(PAWN + KNOCK, energy=1.0, click=1.7, dur=.1, jitter=0, softness=.00015)
+add(b, .007, impact(PAWN, energy=.18, click=.5, dur=.05, jitter=.02, softness=.00015))   # tiny second contact
+save('step.wav', room(b, .05)[:int(.16 * SR)], peak=.8)
 
 # Capture: whoosh, punch, cartoon fall
 b = blank(1.0)
