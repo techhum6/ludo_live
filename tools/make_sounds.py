@@ -137,10 +137,24 @@ def norm(x, peak=1.0):
 
 # ---------- effects ----------
 
-# UI tap: soft round pop
-b = tone(1300, .06, decay=55, harm=(1, .15), freq_end=650)
-add(b, 0, norm(resonate(pad(impulse_noise(1.5), .02), 3000, .97), .25))
-save('click.wav', b, peak=.75)
+def ui_pop(dur=.085):
+    """Clean UI 'pop': a rounded tone that glides up fast, plus a tiny crisp tick."""
+    n = int(dur * SR); out = []; ph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = 560 + 440 * (1 - math.exp(-t / .006))          # 560 -> ~1000 Hz in a few ms
+        ph += TAU * f / SR
+        env = min(1, t / .0012) * math.exp(-58 * t)
+        out.append(env * (math.sin(ph) + .12 * math.sin(2 * ph)))
+    # gentle low-pass to keep it soft
+    y = 0.0
+    for i in range(n):
+        y += .55 * (out[i] - y); out[i] = y
+    return fade_tail(out, 300)
+
+# The old click used 66 random numbers here; keep drawing them so every sound
+# generated after this point (e.g. the dice) stays exactly the same.
+for _ in range(int(.0015 * SR)): random.uniform(-1, 1)
 
 # ---------- physically modelled impacts (dice & pawns on a wooden board) ----------
 
@@ -283,6 +297,11 @@ for i, n in enumerate([60, 62, 64, 65, 67, 69, 71, 72, 74, 76]):
 save('ladder.wav', b)
 b = tone(760, .85, decay=2.5, harm=(1, .35, .2), freq_end=140, vib=9); add(b, 0, noise(.6, decay=4, lp=.15), .35)
 save('snake.wav', b)
+
+# UI button: clean pop + tiny tick
+b = ui_pop()
+add(b, 0, impact([(3300, 260, .5), (5200, 340, .3)], energy=.22, click=.25, dur=.03, jitter=0, softness=.00012))
+save('click.wav', b, peak=.6)
 
 # ---- background music loop (I-V-vi-IV, 8 bars) ----
 if '--music' in sys.argv:
