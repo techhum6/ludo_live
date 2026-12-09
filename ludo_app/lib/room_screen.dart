@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
+import 'core/ads.dart';
 import 'core/settings.dart';
 import 'game_client.dart';
 import 'ludo/ludo_controller.dart';
@@ -22,14 +23,19 @@ class RoomScreen extends StatefulWidget {
 class _RoomScreenState extends State<RoomScreen> {
   GameClient get c => widget.client;
 
+  /// Whether a game finished while we were here (the lobby may then show an ad).
+  bool _sawGameOver = false;
+
   @override
   void initState() {
     super.initState();
+    Ads.enterGame(); // no ads during a call
     Sfx.suppressMusic(true); // keep the call audio clear
   }
 
   @override
   void dispose() {
+    Ads.leaveGame();
     Sfx.suppressMusic(false);
     c.leave().then((_) => c.dispose());
     super.dispose();
@@ -37,7 +43,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _leave() async {
     if (await confirmExit(context, message: 'Leave the room? You can rejoin with the same code.') && mounted) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(_sawGameOver);
     }
   }
 
@@ -129,7 +135,10 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget? _overlay() {
     final status = c.room?.status;
     if (status == 'lobby') return _dim(_lobbyCard());
-    if (status == 'over') return _dim(_resultsCard());
+    if (status == 'over') {
+      _sawGameOver = true;
+      return _dim(_resultsCard());
+    }
     return null;
   }
 

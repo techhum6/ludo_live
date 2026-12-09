@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/ads.dart';
 import '../core/settings.dart';
 import '../lobby_screen.dart';
 import '../ludo/ludo_controller.dart';
@@ -60,90 +61,99 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     return Scaffold(
       body: GameBackground(
         child: SafeArea(
-          child: ListenableBuilder(
-            listenable: AppSettings.I,
-            builder: (context, _) {
-              final s = AppSettings.I;
-              return LayoutBuilder(
-                builder: (context, box) {
-                  final heroH = (box.maxHeight * 0.34).clamp(200.0, 340.0);
-                  return Column(
-                    children: [
-                      _topBar(s),
-                      SizedBox(
-                        height: heroH,
-                        child: _Hero(float: _float),
-                      ),
-                      Expanded(
-                        child: Center(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 460),
-                              child: Column(
-                                children: [
-                                  _ModeTile(
-                                    title: 'PLAY ONLINE',
-                                    subtitle: 'Friends anywhere · voice & video',
-                                    icon: '📹',
-                                    colors: const [Color(0xFF4FB3FF), Color(0xFF1E5FD8)],
-                                    live: true,
-                                    height: 96,
-                                    float: _float,
-                                    onTap: _online,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _ModeTile(
-                                          title: 'VS COMPUTER',
-                                          subtitle: 'Beat smart bots',
-                                          icon: '🤖',
-                                          colors: const [Color(0xFF52D273), Color(0xFF168A3E)],
-                                          float: _float,
-                                          onTap: () => _start('ludo', true),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: _ModeTile(
-                                          title: 'PASS & PLAY',
-                                          subtitle: 'One phone, friends',
-                                          icon: '👫',
-                                          colors: const [Color(0xFFFFC24B), Color(0xFFE5770F)],
-                                          float: _float,
-                                          onTap: () => _start('ludo', false),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _ModeTile(
-                                    title: 'SNAKE LUDO',
-                                    subtitle: 'Climb ladders, dodge snakes!',
-                                    icon: '🐍',
-                                    colors: const [Color(0xFFFF6FA8), Color(0xFFB4246E)],
-                                    height: 88,
-                                    float: _float,
-                                    onTap: () => _start('snakes', true),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  _stats(s),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
+          child: Column(
+            children: [
+              Expanded(child: _content()),
+              const AdBanner(),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _content() {
+    return ListenableBuilder(
+      listenable: AppSettings.I,
+      builder: (context, _) {
+        final s = AppSettings.I;
+        return LayoutBuilder(
+          builder: (context, box) {
+            final heroH = (box.maxHeight * 0.34).clamp(200.0, 340.0);
+            return Column(
+              children: [
+                _topBar(s),
+                SizedBox(
+                  height: heroH,
+                  child: _Hero(float: _float),
+                ),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 460),
+                        child: Column(
+                          children: [
+                            _ModeTile(
+                              title: 'PLAY ONLINE',
+                              subtitle: 'Friends anywhere · voice & video',
+                              icon: '📹',
+                              colors: const [Color(0xFF4FB3FF), Color(0xFF1E5FD8)],
+                              live: true,
+                              height: 96,
+                              float: _float,
+                              onTap: _online,
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _ModeTile(
+                                    title: 'VS COMPUTER',
+                                    subtitle: 'Beat smart bots',
+                                    icon: '🤖',
+                                    colors: const [Color(0xFF52D273), Color(0xFF168A3E)],
+                                    float: _float,
+                                    onTap: () => _start('ludo', true),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _ModeTile(
+                                    title: 'PASS & PLAY',
+                                    subtitle: 'One phone, friends',
+                                    icon: '👫',
+                                    colors: const [Color(0xFFFFC24B), Color(0xFFE5770F)],
+                                    float: _float,
+                                    onTap: () => _start('ludo', false),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            _ModeTile(
+                              title: 'SNAKE LUDO',
+                              subtitle: 'Climb ladders, dodge snakes!',
+                              icon: '🐍',
+                              colors: const [Color(0xFFFF6FA8), Color(0xFFB4246E)],
+                              height: 88,
+                              float: _float,
+                              onTap: () => _start('snakes', true),
+                            ),
+                            const SizedBox(height: 14),
+                            _stats(s),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 

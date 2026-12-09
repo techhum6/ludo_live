@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/ads.dart';
 import 'core/settings.dart';
 import 'screens/splash_screen.dart';
 
@@ -10,6 +11,8 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
   await AppSettings.I.init();
   runApp(const LudoApp());
+  // After the first frame, so the splash shows at once; consent form (EU/UK) and ad loading run in the background.
+  Ads.init();
 }
 
 class LudoApp extends StatefulWidget {
@@ -36,6 +39,7 @@ class _LudoAppState extends State<LudoApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Stop the music when the app goes to the background.
     Sfx.appPaused(state != AppLifecycleState.resumed);
+    Ads.onLifecycle(state);
   }
 
   @override

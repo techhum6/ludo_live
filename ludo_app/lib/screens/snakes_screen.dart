@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/ads.dart';
 import '../core/settings.dart';
 import '../ludo/ludo_controller.dart';
 import '../ludo_board.dart';
@@ -24,6 +25,7 @@ class _SnakesScreenState extends State<SnakesScreen> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
+    Ads.enterGame();
     _newGame();
   }
 
@@ -39,6 +41,8 @@ class _SnakesScreenState extends State<SnakesScreen> with SingleTickerProviderSt
     ];
     final r = await showWinnerDialog(context, ranking);
     if (!mounted) return;
+    await Ads.afterGame(); // between games only
+    if (!mounted) return;
     if (r == 'again') {
       setState(() {
         _g.dispose();
@@ -51,6 +55,7 @@ class _SnakesScreenState extends State<SnakesScreen> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    Ads.leaveGame();
     _pulse.dispose();
     _g.dispose();
     super.dispose();

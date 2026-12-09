@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/ads.dart';
 import '../core/settings.dart';
 import '../ludo/ludo_controller.dart';
 import '../ludo/ludo_table.dart';
@@ -21,6 +22,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> {
   @override
   void initState() {
     super.initState();
+    Ads.enterGame();
     _newGame();
   }
 
@@ -39,6 +41,8 @@ class _LudoGameScreenState extends State<LudoGameScreen> {
     ];
     final r = await showWinnerDialog(context, ranking);
     if (!mounted) return;
+    await Ads.afterGame(); // between games only
+    if (!mounted) return;
     if (r == 'again') {
       setState(() {
         _c.dispose();
@@ -51,6 +55,7 @@ class _LudoGameScreenState extends State<LudoGameScreen> {
 
   @override
   void dispose() {
+    Ads.leaveGame();
     _c.dispose();
     super.dispose();
   }

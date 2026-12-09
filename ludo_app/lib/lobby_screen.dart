@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'core/ads.dart';
 import 'core/settings.dart';
 import 'game_client.dart';
 import 'room_screen.dart';
@@ -34,7 +35,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
       setState(() => _error = err);
       return;
     }
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RoomScreen(client: client)));
+    final played = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => RoomScreen(client: client)));
+    // Only after a finished game, never in the middle of one.
+    if (played == true) await Ads.afterGame();
   }
 
   @override
@@ -168,6 +171,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   ),
                 ),
               ),
+              const AdBanner(),
             ],
           ),
         ),

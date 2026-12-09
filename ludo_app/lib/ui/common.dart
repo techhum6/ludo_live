@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../core/ads.dart';
 import '../core/settings.dart';
 import '../ludo_board.dart';
 
@@ -859,6 +860,20 @@ Future<void> showSettingsDialog(BuildContext context) {
             row('🔊', 'Sound', s.sound, (v) => s.update(sound: v)),
             row('🎵', 'Music', s.music, (v) => s.update(music: v)),
             row('📳', 'Vibration', s.vibration, (v) => s.update(vibration: v)),
+            // Ad privacy choices: only shown where the law requires it (EU/UK).
+            FutureBuilder<bool>(
+              future: Ads.privacyOptionsRequired(),
+              builder: (_, snap) => snap.data == true
+                  ? TextButton.icon(
+                      onPressed: Ads.showPrivacyOptions,
+                      icon: const Icon(Icons.privacy_tip_outlined, color: Colors.white70),
+                      label: const Text(
+                        'Privacy options',
+                        style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             const SizedBox(height: 12),
             GlossyButton(label: 'DONE', height: 52, fontSize: 18, onTap: () => Navigator.pop(ctx)),
           ],
