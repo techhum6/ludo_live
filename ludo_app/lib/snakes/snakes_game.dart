@@ -12,16 +12,6 @@ import '../ludo_board.dart';
 
 const kLadders = {3: 22, 8: 30, 28: 55, 36: 57, 51: 72, 58: 77, 71: 92, 80: 99};
 const kSnakes = {17: 4, 32: 10, 48: 26, 62: 18, 64: 43, 88: 67, 95: 56, 97: 78};
-const _kSnakeColors = [
-  Color(0xFF2ECC71),
-  Color(0xFFE74C3C),
-  Color(0xFF9B59B6),
-  Color(0xFFF39C12),
-  Color(0xFF1ABC9C),
-  Color(0xFFE84393),
-  Color(0xFF3498DB),
-  Color(0xFF16A085),
-];
 
 /// Square n (1..100) → centre in cell units on a 10x10 board (1 is bottom-left, rows zig-zag).
 Offset cellCenter(int n) {
@@ -233,136 +223,233 @@ class SnakesController extends ChangeNotifier {
 
 /* ---------------- board painter ---------------- */
 
+const _kSqRed = Color(0xFFE8443A), _kSqBlue = Color(0xFF3AA6E0), _kSqGreen = Color(0xFF2EA84E), _kSqYellow = Color(0xFFFAD52F);
+
+/// Square colours: a fixed, random-looking mix where no two neighbours match.
+final List<Color> _kSquareColors = () {
+  const palette = [_kSqRed, _kSqBlue, _kSqGreen, _kSqYellow, Colors.white];
+  final rnd = math.Random(11);
+  final grid = List<List<Color>>.generate(10, (_) => List.filled(10, Colors.white));
+  for (var y = 0; y < 10; y++) {
+    for (var x = 0; x < 10; x++) {
+      Color pick;
+      do {
+        pick = palette[rnd.nextInt(palette.length)];
+      } while ((x > 0 && grid[y][x - 1] == pick) || (y > 0 && grid[y - 1][x] == pick));
+      grid[y][x] = pick;
+    }
+  }
+  return [
+    for (var n = 1; n <= 100; n++)
+      () {
+        final p = cellCenter(n);
+        return (n == 1 || n == 100) ? Colors.white : grid[p.dy.floor()][p.dx.floor()];
+      }(),
+  ];
+}();
+
+const _kSnakeLooks = [
+  (Color(0xFF7CC242), Color(0xFF3E7D1E)), // green
+  (Color(0xFF3B8ED6), Color(0xFF1C4F8A)), // blue
+  (Color(0xFFF3C02C), Color(0xFFC7801A)), // yellow
+  (Color(0xFFE9573F), Color(0xFFF2A33A)), // red with orange spots
+];
+
 class SnakesBoardPainter extends CustomPainter {
   SnakesBoardPainter(this.game, this.pulse) : super(repaint: pulse);
   final SnakesController game;
   final Animation<double> pulse;
 
-  static const _cellColors = [Color(0xFFFFF1B8), Color(0xFFFFD3A5), Color(0xFFCDEFC4), Color(0xFFC3E3FF), Color(0xFFFFCDE2)];
-
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.width / 10;
-    // cells
+    final grid = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.5, c * 0.035)
+      ..color = const Color(0xFF1A1A1A);
     for (var n = 1; n <= 100; n++) {
-      final p = cellCenter(n);
-      final r = Rect.fromCenter(center: p * c, width: c, height: c);
-      final row = (n - 1) ~/ 10, col = (n - 1) % 10;
-      canvas.drawRect(r, Paint()..color = _cellColors[(row * 2 + col) % 5]);
-      canvas.drawRect(
-        r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = Colors.black.withValues(alpha: 0.08),
-      );
-      _text(canvas, n == 100 ? '🏁' : '$n', r.topLeft + Offset(c * 0.08, c * 0.04), c * (n == 100 ? 0.42 : 0.24), const Color(0xFF5D4037));
+      final r = Rect.fromCenter(center: cellCenter(n) * c, width: c, height: c);
+      canvas.drawRect(r, Paint()..color = _kSquareColors[n - 1]);
+      if (n == 100) {
+        _crown(canvas, r.center.translate(0, -c * 0.2), c * 0.22);
+        _text(canvas, 'FINISH', r.center.translate(0, c * 0.1), c * 0.17, Colors.black);
+        _text(canvas, '100', r.center.translate(0, c * 0.3), c * 0.19, Colors.black);
+      } else if (n == 1) {
+        _text(canvas, 'START', r.center.translate(-c * 0.08, c * 0.3), c * 0.16, Colors.black);
+        _startArrow(canvas, r.center.translate(c * 0.33, c * 0.3), c * 0.13);
+      } else {
+        _text(canvas, '$n', r.center, c * 0.36, const Color(0xFF111111));
+      }
     }
+    for (var n = 1; n <= 100; n++) {
+      canvas.drawRect(Rect.fromCenter(center: cellCenter(n) * c, width: c, height: c), grid);
+    }
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = c * 0.07
+        ..color = const Color(0xFF1A1A1A),
+    );
     kLadders.forEach((a, b) => _ladder(canvas, cellCenter(a) * c, cellCenter(b) * c, c));
     var i = 0;
-    kSnakes.forEach((a, b) => _snake(canvas, a, b, c, _kSnakeColors[i++ % _kSnakeColors.length]));
+    kSnakes.forEach((a, b) => _snake(canvas, a, b, c, _kSnakeLooks[i++ % _kSnakeLooks.length]));
     _tokens(canvas, c);
   }
+
+  /* ---- ladders: two wooden rails with rungs ---- */
 
   void _ladder(Canvas canvas, Offset a, Offset b, double c) {
     final d = b - a;
     final len = d.distance;
     final dir = d / len;
-    final perp = Offset(-dir.dy, dir.dx) * (c * 0.2);
-    final shadow = Paint()
-      ..color = Colors.black26
-      ..strokeWidth = c * 0.13
+    // Run a little past both square centres, like a ladder resting on them.
+    a -= dir * c * 0.25;
+    b += dir * c * 0.25;
+    final full = b - a;
+    final perp = Offset(-dir.dy, dir.dx) * (c * 0.17);
+    const wood = Color(0xFFD29A5A), woodDark = Color(0xFF7A4E25);
+    Paint stroke(Color col, double w) => Paint()
+      ..color = col
+      ..strokeWidth = w
       ..strokeCap = StrokeCap.round;
-    final rail = Paint()
-      ..color = const Color(0xFF8D5524)
-      ..strokeWidth = c * 0.1
-      ..strokeCap = StrokeCap.round;
-    final rung = Paint()
-      ..color = const Color(0xFFC68642)
-      ..strokeWidth = c * 0.075
-      ..strokeCap = StrokeCap.round;
-    const sh = Offset(3, 4);
+    final sh = Offset(c * 0.04, c * 0.05);
     for (final s in [perp, -perp]) {
-      canvas.drawLine(a + s + sh, b + s + sh, shadow);
+      canvas.drawLine(a + s + sh, b + s + sh, stroke(Colors.black26, c * 0.09));
     }
-    final steps = (len / (c * 0.38)).floor();
+    final steps = math.max(3, (full.distance / (c * 0.3)).floor());
     for (var k = 1; k < steps; k++) {
-      final p = a + d * (k / steps);
-      canvas.drawLine(p + perp, p - perp, rung);
+      final p = a + full * (k / steps);
+      canvas.drawLine(p + perp, p - perp, stroke(woodDark, c * 0.065));
+      canvas.drawLine(p + perp, p - perp, stroke(wood, c * 0.035));
     }
     for (final s in [perp, -perp]) {
-      canvas.drawLine(a + s, b + s, rail);
+      canvas.drawLine(a + s, b + s, stroke(woodDark, c * 0.085));
+      canvas.drawLine(a + s, b + s, stroke(wood, c * 0.05));
+      canvas.drawLine(a + s - perp * 0.12, b + s - perp * 0.12, stroke(const Color(0xFFF0C58E), c * 0.015));
     }
   }
+
+  /* ---- snakes: wavy spotted body, head at the top square ---- */
 
   static Path snakePath(int head, int tail, double c) {
     final p0 = cellCenter(head) * c;
-    final p3 = cellCenter(tail) * c;
-    final d = p3 - p0;
+    final p1 = cellCenter(tail) * c;
+    final d = p1 - p0;
     final len = d.distance;
     final perp = Offset(-d.dy, d.dx) / len;
-    final amp = math.min(c * 1.1, len * 0.28);
-    final p1 = p0 + d * 0.33 + perp * amp;
-    final p2 = p0 + d * 0.66 - perp * amp;
-    return Path()
-      ..moveTo(p0.dx, p0.dy)
-      ..cubicTo(p1.dx, p1.dy, p2.dx, p2.dy, p3.dx, p3.dy);
+    final waves = math.max(1.0, (len / (c * 2.6)).roundToDouble());
+    final amp = math.min(c * 0.42, len * 0.16);
+    final path = Path()..moveTo(p0.dx, p0.dy);
+    const n = 60;
+    for (var k = 1; k <= n; k++) {
+      final t = k / n;
+      final env = math.sin(math.pi * t).clamp(0.0, 1.0); // calm at both ends
+      final p = p0 + d * t + perp * (amp * env * math.sin(2 * math.pi * waves * t));
+      path.lineTo(p.dx, p.dy);
+    }
+    return path;
   }
 
-  void _snake(Canvas canvas, int head, int tail, double c, Color color) {
+  void _snake(Canvas canvas, int head, int tail, double c, (Color, Color) look) {
+    final (color, spotCol) = look;
     final metric = snakePath(head, tail, c).computeMetrics().first;
     final total = metric.length;
-    final n = (total / (c * 0.06)).ceil();
-    double width(double t) => c * (0.2 * (1 - 0.75 * t) + 0.03);
-    final pts = [for (var k = 0; k <= n; k++) metric.getTangentForOffset(total * k / n)!.position];
-    final outline = Paint()..color = Color.lerp(color, Colors.black, 0.55)!;
+    final step = c * 0.045;
+    final n = (total / step).ceil();
+    double width(double t) => c * (0.165 * (1 - 0.78 * t) + 0.03);
+    final tans = [for (var k = 0; k <= n; k++) metric.getTangentForOffset(total * k / n)!];
+    final pts = [for (final t in tans) t.position];
+    final outline = Color.lerp(color, Colors.black, 0.6)!;
+    final light = Color.lerp(color, Colors.white, 0.5)!;
+    // shadow, outline, body, shine
     for (var k = n; k >= 0; k--) {
-      canvas.drawCircle(pts[k] + const Offset(2, 3), width(k / n) + 1, Paint()..color = Colors.black12);
+      canvas.drawCircle(pts[k] + Offset(c * 0.04, c * 0.05), width(k / n), Paint()..color = Colors.black.withValues(alpha: 0.12));
     }
     for (var k = n; k >= 0; k--) {
-      canvas.drawCircle(pts[k], width(k / n) + c * 0.025, outline);
+      canvas.drawCircle(pts[k], width(k / n) + c * 0.022, Paint()..color = outline);
     }
-    final light = Color.lerp(color, Colors.white, 0.45)!;
     for (var k = n; k >= 0; k--) {
-      final stripe = ((k * c * 0.06) / (c * 0.3)).floor().isEven;
-      canvas.drawCircle(pts[k], width(k / n), Paint()..color = stripe ? color : light);
+      canvas.drawCircle(pts[k], width(k / n), Paint()..color = color);
     }
+    for (var k = n; k >= 0; k--) {
+      final w = width(k / n);
+      canvas.drawCircle(pts[k] + Offset(-w * 0.3, -w * 0.3), w * 0.38, Paint()..color = light.withValues(alpha: 0.6));
+    }
+    // spots along the back
+    final spot = Paint()..color = spotCol;
+    final every = (c * 0.22 / step).round();
+    for (var k = every; k < n - 2; k += every) {
+      final w = width(k / n);
+      final nrm = Offset(-tans[k].vector.dy, tans[k].vector.dx);
+      final side = (k ~/ every).isEven ? 1.0 : -1.0;
+      canvas.drawOval(Rect.fromCenter(center: pts[k] + nrm * (w * 0.32 * side), width: w * 0.8, height: w * 0.62), spot);
+    }
+
     // head
-    final tan = metric.getTangentForOffset(0)!;
+    final tan = tans.first;
     final h = pts.first;
-    final dir = -tan.vector; // pointing away from the body
-    final hr = c * 0.27;
+    final dir = -tan.vector;
+    final hr = c * 0.23;
     canvas.save();
     canvas.translate(h.dx, h.dy);
     canvas.rotate(math.atan2(dir.dy, dir.dx));
     final tongue = Paint()
-      ..color = Colors.redAccent
-      ..strokeWidth = c * 0.035
+      ..color = const Color(0xFFD7263D)
+      ..strokeWidth = c * 0.03
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(
       Path()
-        ..moveTo(hr * 0.9, 0)
-        ..lineTo(hr * 1.5, 0)
-        ..moveTo(hr * 1.5, 0)
-        ..lineTo(hr * 1.75, -hr * 0.2)
-        ..moveTo(hr * 1.5, 0)
-        ..lineTo(hr * 1.75, hr * 0.2),
+        ..moveTo(hr * 1.1, 0)
+        ..lineTo(hr * 1.65, 0)
+        ..lineTo(hr * 1.95, -hr * 0.22)
+        ..moveTo(hr * 1.65, 0)
+        ..lineTo(hr * 1.95, hr * 0.22),
       tongue,
     );
-    final headRect = Rect.fromCenter(center: Offset.zero, width: hr * 2.2, height: hr * 1.8);
-    canvas.drawOval(headRect.inflate(c * 0.025), outline);
+    final headRect = Rect.fromCenter(center: Offset(hr * 0.25, 0), width: hr * 2.5, height: hr * 1.75);
+    canvas.drawOval(headRect.inflate(c * 0.022), Paint()..color = outline);
     canvas.drawOval(headRect, Paint()..color = color);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(hr * 0.1, -hr * 0.3), width: hr * 1.3, height: hr * 0.5),
+      Paint()..color = light.withValues(alpha: 0.6),
+    );
+    // smile
+    canvas.drawArc(
+      Rect.fromCenter(center: Offset(hr * 0.75, 0), width: hr * 0.9, height: hr * 0.9),
+      -0.6,
+      1.2,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = c * 0.018
+        ..strokeCap = StrokeCap.round
+        ..color = outline,
+    );
     for (final s in [-1.0, 1.0]) {
-      final e = Offset(hr * 0.35, s * hr * 0.45);
-      canvas.drawCircle(e, hr * 0.28, Paint()..color = Colors.white);
-      canvas.drawCircle(e + Offset(hr * 0.08, 0), hr * 0.14, Paint()..color = Colors.black);
+      final e = Offset(hr * 0.45, s * hr * 0.48);
+      canvas.drawCircle(e, hr * 0.3, Paint()..color = Colors.white);
+      canvas.drawCircle(
+        e,
+        hr * 0.3,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = c * 0.012
+          ..color = outline,
+      );
+      canvas.drawCircle(e + Offset(hr * 0.1, 0), hr * 0.15, Paint()..color = Colors.black);
+      canvas.drawCircle(e + Offset(hr * 0.05, -hr * 0.06), hr * 0.05, Paint()..color = Colors.white);
     }
     canvas.restore();
   }
 
+  /* ---- tokens: pins on coloured rings ---- */
+
   void _tokens(Canvas canvas, double c) {
     final groups = <int, List<String>>{};
     final points = <String, Offset>{};
+    final scales = <String, double>{};
     for (final s in game.seats) {
       final col = s.color;
       final sl = game.slide;
@@ -375,40 +462,103 @@ class SnakesBoardPainter extends CustomPainter {
         }
         continue;
       }
-      final p = game.shown[col]!;
-      if (p <= 0) continue;
-      groups.putIfAbsent(p, () => []).add(col);
+      groups.putIfAbsent(math.max(0, game.shown[col]!), () => []).add(col);
     }
     groups.forEach((cell, cols) {
+      final waiting = cell == 0; // not on the board yet: wait on START
       for (var k = 0; k < cols.length; k++) {
-        var p = cellCenter(cell) * c;
-        if (cols.length > 1) {
-          final a = k / cols.length * 2 * math.pi - math.pi / 4;
-          p += Offset(math.cos(a), math.sin(a)) * c * 0.2;
+        var p = cellCenter(waiting ? 1 : cell) * c;
+        if (waiting) {
+          p += Offset((k - (cols.length - 1) / 2) * c * 0.24, -c * 0.02);
+        } else if (cols.length > 1) {
+          p += Offset((k - (cols.length - 1) / 2) * c * 0.3, (k.isEven ? -1 : 1) * c * 0.06);
         }
         points[cols[k]] = p;
+        scales[cols[k]] = waiting ? 0.42 : (cols.length > 1 ? 0.55 : 0.72);
       }
     });
     final t = pulse.value * 2 * math.pi;
-    // current player on top
-    final order = points.keys.toList()..sort((a, b) => (a == game.current ? 1 : 0) - (b == game.current ? 1 : 0));
+    final order = points.keys.toList()
+      ..sort((a, b) {
+        if ((a == game.current) != (b == game.current)) return a == game.current ? 1 : -1;
+        return points[a]!.dy.compareTo(points[b]!.dy);
+      });
     for (final col in order) {
-      var p = points[col]!;
-      final shadow = p;
-      if (col == game.current && game.phase != 'over') p = p.translate(0, -c * 0.08 * math.sin(t).abs());
-      drawPawn(canvas, p, c * 0.3, playerColor(col), shadowAt: shadow);
+      final spot = points[col]!.translate(0, c * 0.22);
+      final u = c * (scales[col] ?? 0.72);
+      final pc = playerColor(col);
+      // coloured ring the pin stands in
+      final ring = Rect.fromCenter(center: spot, width: u * 0.85, height: u * 0.42);
+      canvas.drawOval(ring, Paint()..color = Colors.white.withValues(alpha: 0.85));
+      canvas.drawOval(
+        ring,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = u * 0.1
+          ..color = pc,
+      );
+      var tip = spot;
+      if (col == game.current && game.phase != 'over') tip = tip.translate(0, -c * 0.12 * math.sin(t).abs());
+      drawPin(canvas, tip, u, pc, shadowTip: spot);
     }
   }
 
-  void _text(Canvas canvas, String s, Offset at, double size, Color color) {
+  /* ---- labels & icons ---- */
+
+  void _crown(Canvas canvas, Offset center, double r) {
+    final path = Path()
+      ..moveTo(center.dx - r, center.dy + r * 0.55)
+      ..lineTo(center.dx - r, center.dy - r * 0.35)
+      ..lineTo(center.dx - r * 0.5, center.dy + r * 0.05)
+      ..lineTo(center.dx, center.dy - r * 0.6)
+      ..lineTo(center.dx + r * 0.5, center.dy + r * 0.05)
+      ..lineTo(center.dx + r, center.dy - r * 0.35)
+      ..lineTo(center.dx + r, center.dy + r * 0.55)
+      ..close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFFF7B928));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.12
+        ..strokeJoin = StrokeJoin.round
+        ..color = const Color(0xFFA0661A),
+    );
+    for (final x in [-1.0, 0.0, 1.0]) {
+      canvas.drawCircle(Offset(center.dx + x * r, center.dy - (x == 0 ? r * 0.6 : r * 0.35)), r * 0.15, Paint()..color = const Color(0xFFF7B928));
+    }
+  }
+
+  void _startArrow(Canvas canvas, Offset center, double r) {
+    final path = Path()
+      ..moveTo(center.dx - r, center.dy - r * 0.35)
+      ..lineTo(center.dx, center.dy - r * 0.35)
+      ..lineTo(center.dx, center.dy - r * 0.8)
+      ..lineTo(center.dx + r, center.dy)
+      ..lineTo(center.dx, center.dy + r * 0.8)
+      ..lineTo(center.dx, center.dy + r * 0.35)
+      ..lineTo(center.dx - r, center.dy + r * 0.35)
+      ..close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFF6CC24A));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.12
+        ..strokeJoin = StrokeJoin.round
+        ..color = const Color(0xFF2E6B1F),
+    );
+  }
+
+  void _text(Canvas canvas, String s, Offset center, double size, Color color) {
     final tp = TextPainter(
       text: TextSpan(
         text: s,
-        style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: color),
+        style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, color: color, height: 1),
       ),
       textDirection: ui.TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, at);
+    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
   }
 
   @override

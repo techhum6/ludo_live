@@ -79,7 +79,7 @@ class _SnakesScreenState extends State<SnakesScreen> with SingleTickerProviderSt
                       children: [
                         RoundIconButton(icon: Icons.pause, onTap: _exit),
                         const Spacer(),
-                        const OutlinedTitle('SNAKES & LADDERS', size: 22),
+                        const OutlinedTitle('SNAKE LUDO', size: 26),
                         const Spacer(),
                         ListenableBuilder(
                           listenable: AppSettings.I,
@@ -101,14 +101,14 @@ class _SnakesScreenState extends State<SnakesScreen> with SingleTickerProviderSt
                           child: Container(
                             width: size,
                             height: size,
-                            padding: const EdgeInsets.all(7),
+                            padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              gradient: const LinearGradient(colors: [Color(0xFFFFD86B), Color(0xFFE59A1C)]),
+                              borderRadius: BorderRadius.circular(10),
+                              color: Colors.white,
                               boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8))],
                             ),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(3),
                               child: CustomPaint(painter: SnakesBoardPainter(_g, _pulse)),
                             ),
                           ),
