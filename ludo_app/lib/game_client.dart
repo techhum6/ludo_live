@@ -211,10 +211,7 @@ class GameClient extends LudoController {
     s.on('err', (d) => _addChat(ChatMsg(text: '$d', system: true)));
     s.connect();
 
-    final err = await done.future.timeout(
-      const Duration(seconds: 75),
-      onTimeout: () => 'Could not reach the server at $serverUrl. Check your internet and the server address.',
-    );
+    final err = await done.future.timeout(const Duration(seconds: 75), onTimeout: () => 'Could not connect. Check your internet and try again.');
     if (err != null) await leave();
     return err;
   }

@@ -15,25 +15,18 @@ class LobbyScreen extends StatefulWidget {
 
 class _LobbyScreenState extends State<LobbyScreen> {
   final _code = TextEditingController();
-  final _server = TextEditingController(text: AppSettings.I.serverUrl);
-  bool _cam = true, _mic = true, _busy = false, _showServer = false;
+  bool _cam = true, _mic = true, _busy = false;
   String? _error;
 
   Future<void> _enter({String? code}) async {
     final s = AppSettings.I;
-    var server = _server.text.trim();
     if (code != null && code.isEmpty) return setState(() => _error = 'Enter a room code');
-    if (!server.startsWith('http')) server = 'http://$server';
-    while (server.endsWith('/')) {
-      server = server.substring(0, server.length - 1);
-    }
-    s.update(serverUrl: server);
     setState(() {
       _busy = true;
       _error = null;
     });
 
-    final client = GameClient(serverUrl: server, name: s.displayName, avatar: s.avatar, playerId: s.playerId);
+    final client = GameClient(serverUrl: s.serverUrl, name: s.displayName, avatar: s.avatar, playerId: s.playerId);
     final err = await client.join(code: code?.toUpperCase(), wantVideo: _cam, wantAudio: _mic);
     if (!mounted) return;
     setState(() => _busy = false);
@@ -153,7 +146,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                   LinearProgressIndicator(color: kGold),
                                   SizedBox(height: 8),
                                   Text(
-                                    'Connecting… if the server was asleep this can take up to a minute.',
+                                    'Connecting… this can take up to a minute.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(color: Colors.white70, fontSize: 12.5),
                                   ),
@@ -167,23 +160,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                 _error!,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: Color(0xFFFFB3B3), fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          const SizedBox(height: 6),
-                          TextButton.icon(
-                            onPressed: () => setState(() => _showServer = !_showServer),
-                            icon: const Icon(Icons.dns_outlined, size: 18, color: Colors.white60),
-                            label: const Text('Server settings', style: TextStyle(color: Colors.white60)),
-                          ),
-                          if (_showServer)
-                            TextField(
-                              controller: _server,
-                              keyboardType: TextInputType.url,
-                              style: const TextStyle(color: Colors.white),
-                              decoration: field.copyWith(
-                                labelText: 'Server address',
-                                helperText: 'Everyone in a room must use the same server',
-                                helperStyle: const TextStyle(color: Colors.white54),
                               ),
                             ),
                         ],

@@ -21,7 +21,9 @@ class AppSettings extends ChangeNotifier {
   String name = '';
   String avatar = kAvatars.first;
   bool sound = true, music = true, vibration = true;
-  String serverUrl = kDefaultServerUrl;
+
+  /// Always the built-in online server; players never see or change it.
+  final String serverUrl = kDefaultServerUrl;
   String playerId = '';
   int wins = 0, played = 0;
 
@@ -32,15 +34,6 @@ class AppSettings extends ChangeNotifier {
     sound = _p.getBool('sound') ?? true;
     music = _p.getBool('music') ?? true;
     vibration = _p.getBool('vibration') ?? true;
-    serverUrl = _p.getString('server') ?? kDefaultServerUrl;
-    // One-time move from the old test server on the local network to the online one.
-    if (!(_p.getBool('serverMigrated') ?? false)) {
-      if (RegExp(r'^http://(10\.|192\.168\.|172\.|127\.|localhost)').hasMatch(serverUrl)) {
-        serverUrl = kDefaultServerUrl;
-        _p.setString('server', serverUrl);
-      }
-      _p.setBool('serverMigrated', true);
-    }
     wins = _p.getInt('wins') ?? 0;
     played = _p.getInt('played') ?? 0;
     playerId = _p.getString('playerId') ?? '';
@@ -54,12 +47,11 @@ class AppSettings extends ChangeNotifier {
 
   String get displayName => name.trim().isEmpty ? 'You' : name.trim();
 
-  void update({String? name, String? avatar, bool? sound, bool? music, bool? vibration, String? serverUrl}) {
+  void update({String? name, String? avatar, bool? sound, bool? music, bool? vibration}) {
     if (name != null) _p.setString('name', this.name = name);
     if (avatar != null) _p.setString('avatar', this.avatar = avatar);
     if (sound != null) _p.setBool('sound', this.sound = sound);
     if (vibration != null) _p.setBool('vibration', this.vibration = vibration);
-    if (serverUrl != null) _p.setString('server', this.serverUrl = serverUrl);
     if (music != null) {
       _p.setBool('music', this.music = music);
       music ? Sfx.startMusic() : Sfx.stopMusic();

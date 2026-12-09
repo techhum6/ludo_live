@@ -373,6 +373,44 @@ class _ModeTile extends StatefulWidget {
 class _ModeTileState extends State<_ModeTile> {
   bool _down = false;
 
+  /// Small tiles: icon in the middle, title and subtitle centred under it.
+  Widget _centred(Color dark) => Positioned.fill(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(widget.icon, style: const TextStyle(fontSize: 44, height: 1.1)),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              widget.title,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+                letterSpacing: 0.5,
+                shadows: [
+                  Shadow(color: dark, offset: const Offset(0, 2), blurRadius: 0),
+                  const Shadow(color: Colors.black38, blurRadius: 6),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            widget.subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final wide = widget.height < 110;
@@ -426,63 +464,56 @@ class _ModeTileState extends State<_ModeTile> {
                     ),
                   ),
                 ),
-                // big icon, bobbing
-                AnimatedBuilder(
-                  animation: widget.float,
-                  builder: (_, child) => Positioned(
-                    right: wide ? 14 : -4,
-                    top: wide ? null : -6 + 4 * math.sin(widget.float.value * 2 * math.pi),
-                    bottom: wide ? 0 : null,
-                    child: child!,
+                if (!wide) _centred(dark),
+                // big icon on the right of the wide tiles
+                if (wide)
+                  Positioned(
+                    right: 14,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(child: Text(widget.icon, style: const TextStyle(fontSize: 48))),
                   ),
-                  child: SizedBox(
-                    height: wide ? widget.height : null,
-                    child: Center(
-                      child: Text(widget.icon, style: TextStyle(fontSize: wide ? 48 : 54)),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 16,
-                  right: wide ? 80 : 12,
-                  bottom: wide ? null : 12,
-                  top: wide ? 0 : null,
-                  child: SizedBox(
-                    height: wide ? widget.height : null,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (widget.live) const _LiveBadge(),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            widget.title,
-                            style: TextStyle(
-                              fontSize: wide ? 24 : 20,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                              shadows: [
-                                Shadow(color: dark, offset: const Offset(0, 2), blurRadius: 0),
-                                const Shadow(color: Colors.black38, blurRadius: 6),
-                              ],
+                if (wide)
+                  Positioned(
+                    left: 16,
+                    right: 80,
+                    top: 0,
+                    child: SizedBox(
+                      height: widget.height,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (widget.live) const _LiveBadge(),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              widget.title,
+                              style: TextStyle(
+                                fontSize: wide ? 24 : 20,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                letterSpacing: 0.5,
+                                shadows: [
+                                  Shadow(color: dark, offset: const Offset(0, 2), blurRadius: 0),
+                                  const Shadow(color: Colors.black38, blurRadius: 6),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 // white rim
                 Positioned.fill(
                   child: IgnorePointer(
