@@ -55,16 +55,11 @@ void main() {
     expect((sixAfterSix / afterSix - 1 / 6).abs(), lessThan(0.01));
   });
 
-  test('a 1 or a 6 brings a pawn out; other numbers do not', () {
+  test('only a 6 brings a pawn out', () {
     for (var d = 1; d <= 6; d++) {
       final e = LudoEngine(['red', 'yellow']);
       e.roll(d);
-      expect(e.moves.isNotEmpty, d == 1 || d == 6, reason: 'dice $d');
-      if (d == 1) {
-        e.move(0);
-        expect(e.tokens['red']![0], 0); // lands on the start square
-        expect(e.current, 'yellow'); // a 1 gives no extra turn
-      }
+      expect(e.moves.isNotEmpty, d == 6, reason: 'dice $d');
     }
   });
 

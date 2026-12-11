@@ -16,7 +16,7 @@ const kLuckyAfter = 3;
 int? globalIndex(String color, int pos) => pos >= 0 && pos <= kLastTrack ? (kStartIndex[color]! + pos) % 52 : null;
 
 bool canMoveToken(int pos, int dice) {
-  if (pos == -1) return dice == 6 || dice == 1; // a 1 or a 6 brings a pawn out
+  if (pos == -1) return dice == 6; // only a 6 brings a pawn out
   return pos != kHome && pos + dice <= kHome;
 }
 

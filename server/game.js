@@ -23,7 +23,7 @@ function globalIndex(color, pos) {
 }
 
 function canMove(pos, dice) {
-  if (pos === -1) return dice === 6 || dice === 1; // a 1 or a 6 brings a pawn out
+  if (pos === -1) return dice === 6; // only a 6 brings a pawn out
   return pos !== HOME && pos + dice <= HOME;
 }
 

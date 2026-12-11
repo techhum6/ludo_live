@@ -7,7 +7,7 @@ import '../ui/common.dart';
 import 'home_screen.dart';
 
 const _kTips = [
-  'Roll a 1 or a 6 to bring a pawn out',
+  'Roll a 6 to bring a pawn out',
   'Stuck at home 3 turns? Your next roll is a lucky 6!',
   'Star squares are safe from capture',
   'Capture a pawn to earn an extra roll',
