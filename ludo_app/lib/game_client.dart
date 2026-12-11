@@ -45,6 +45,7 @@ class GameState {
       rollSeq = j['rollSeq'] as int,
       moves = List<int>.from(j['moves'] as List),
       passReason = j['passReason'] as String?,
+      lucky = j['lucky'] == true,
       finished = List<String>.from(j['finished'] as List),
       lastMove = j['lastMove'] == null ? null : _moveFromJson(j['lastMove'] as Map);
   final List<String> colors, finished;
@@ -54,6 +55,7 @@ class GameState {
   final int rollSeq;
   final List<int> moves;
   final String? passReason;
+  final bool lucky;
   final LudoMove? lastMove;
 }
 
@@ -109,6 +111,8 @@ class GameClient extends LudoController {
   String get phase => game?.phase ?? 'roll';
   @override
   String? get passReason => game?.passReason;
+  @override
+  bool get luckyRoll => game?.lucky ?? false;
   @override
   List<String> get finished => game?.finished ?? const [];
   @override

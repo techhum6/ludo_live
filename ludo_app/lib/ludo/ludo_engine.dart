@@ -9,10 +9,14 @@ const kSafeSquares = {0, 8, 13, 21, 26, 34, 39, 47};
 const kLastTrack = 50;
 const kHome = 56;
 
+/// A player whose pawns are all still at home gets a guaranteed 6 after this many
+/// turns in a row with nothing to move ("lucky roll").
+const kLuckyAfter = 3;
+
 int? globalIndex(String color, int pos) => pos >= 0 && pos <= kLastTrack ? (kStartIndex[color]! + pos) % 52 : null;
 
 bool canMoveToken(int pos, int dice) {
-  if (pos == -1) return dice == 6;
+  if (pos == -1) return dice == 6 || dice == 1; // a 1 or a 6 brings a pawn out
   return pos != kHome && pos + dice <= kHome;
 }
 
@@ -53,6 +57,18 @@ class LudoEngine {
   LudoMove? lastMove;
   int _seq = 0;
 
+  /// Turns in a row each colour has been stuck with every pawn at home.
+  final Map<String, int> stuck = {};
+
+  /// The last roll was a guaranteed lucky 6.
+  bool lucky = false;
+
+  /// No pawn on the board yet (all at home base, or finished).
+  bool waitingAtBase(String color) {
+    final t = tokens[color]!;
+    return t.contains(-1) && t.every((p) => p == -1 || p == kHome);
+  }
+
   String get current => colors[turn];
 
   List<int> legalMoves(String color, int d) => [
@@ -62,7 +78,9 @@ class LudoEngine {
 
   int roll([int? value]) {
     assert(phase == 'roll');
-    final v = value ?? _rng.nextInt(6) + 1;
+    final c = current;
+    lucky = value == null && waitingAtBase(c) && (stuck[c] ?? 0) >= kLuckyAfter;
+    final v = lucky ? 6 : (value ?? _rng.nextInt(6) + 1);
     dice = v;
     if (v == 6) sixCount++;
     if (sixCount >= 3) {
@@ -74,6 +92,7 @@ class LudoEngine {
     moves = legalMoves(current, v);
     phase = moves.isEmpty ? 'pass' : 'move';
     passReason = moves.isEmpty ? 'no-moves' : null;
+    stuck[c] = moves.isEmpty && waitingAtBase(c) ? (stuck[c] ?? 0) + 1 : 0;
     return v;
   }
 

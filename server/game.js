@@ -14,13 +14,16 @@ const START = { red: 0, green: 13, yellow: 26, blue: 39 };
 const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]); // start squares + star squares
 const LAST_TRACK = 50;
 const HOME = 56;
+// A player whose pawns are all still at home gets a guaranteed 6 after this many
+// turns in a row with nothing to move ("lucky roll").
+const LUCKY_AFTER = 3;
 
 function globalIndex(color, pos) {
   return pos >= 0 && pos <= LAST_TRACK ? (START[color] + pos) % 52 : null;
 }
 
 function canMove(pos, dice) {
-  if (pos === -1) return dice === 6;
+  if (pos === -1) return dice === 6 || dice === 1; // a 1 or a 6 brings a pawn out
   return pos !== HOME && pos + dice <= HOME;
 }
 
@@ -39,6 +42,14 @@ class LudoGame {
     this.finished = []; // colours in finishing order
     this.lastMove = null;
     this.moveSeq = 0;
+    this.stuck = {}; // turns in a row each colour has been stuck with every pawn at home
+    this.lucky = false; // the last roll was a guaranteed lucky 6
+  }
+
+  /** No pawn on the board yet (all at home base, or finished). */
+  waitingAtBase(color) {
+    const t = this.tokens[color];
+    return t.includes(-1) && t.every((p) => p === -1 || p === HOME);
   }
 
   get current() {
@@ -55,7 +66,9 @@ class LudoGame {
 
   roll(value) {
     if (this.phase !== 'roll') throw new Error('Not time to roll');
-    const v = value ?? crypto.randomInt(1, 7);
+    const c = this.current;
+    this.lucky = value == null && this.waitingAtBase(c) && (this.stuck[c] || 0) >= LUCKY_AFTER;
+    const v = this.lucky ? 6 : value ?? crypto.randomInt(1, 7);
     this.dice = v;
     this.rollSeq++;
     if (v === 6) this.sixCount++;
@@ -69,7 +82,8 @@ class LudoGame {
     this.moves = this.legalMoves(this.current, v);
     this.phase = this.moves.length ? 'move' : 'pass';
     this.passReason = this.moves.length ? null : 'no-moves';
-    return { value: v, moves: this.moves, threeSixes: false };
+    this.stuck[c] = !this.moves.length && this.waitingAtBase(c) ? (this.stuck[c] || 0) + 1 : 0;
+    return { value: v, moves: this.moves, threeSixes: false, lucky: this.lucky };
   }
 
   move(idx) {
@@ -140,6 +154,7 @@ class LudoGame {
       rollSeq: this.rollSeq,
       moves: this.moves,
       passReason: this.passReason,
+      lucky: this.lucky,
       finished: this.finished,
       lastMove: this.lastMove,
     };

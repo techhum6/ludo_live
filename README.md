@@ -60,7 +60,9 @@ All sounds and the music loop are original, synthesised by
 
 ## Rules used
 **Ludo**
-- Roll a 6 to bring a token out. Rolling a 6, capturing, or reaching home gives another turn.
+- Roll a **1 or a 6** to bring a token out. Rolling a 6, capturing, or reaching home gives another turn.
+- **Lucky roll:** a player with every token still at home who has had nothing to move for 3 turns in a row
+  gets a guaranteed 6 on their next roll (shown as "🍀 Lucky 6"). Every other roll is a fair dice.
 - Three 6s in a row loses the turn.
 - Landing on an opponent sends it back to base — except on star / start squares (safe).
 - Exact roll needed to reach home. Play continues until the ranking is decided.

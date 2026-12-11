@@ -31,6 +31,9 @@ abstract class LudoController extends ChangeNotifier {
   String? get current; // whose turn (null when not playing)
   String get phase;
   String? get passReason;
+
+  /// The last roll was the guaranteed 6 a player gets after being stuck at home.
+  bool get luckyRoll => false;
   List<String> get finished;
   bool get isOver;
   List<Seat> get seats;
@@ -58,6 +61,7 @@ abstract class LudoController extends ChangeNotifier {
       case 'roll':
         return mine ? '$who turn — tap the dice!' : '${s?.name ?? cur} is thinking…';
       case 'move':
+        if (luckyRoll) return mine ? '🍀 Lucky 6! Bring a pawn out' : '🍀 Lucky 6 for ${s?.name ?? cur}!';
         return mine ? 'Tap a glowing token' : '${s?.name ?? cur} is moving…';
       case 'pass':
         return passReason == 'three-sixes' ? 'Three 6s — turn lost!' : 'No moves possible';
@@ -191,6 +195,8 @@ class LocalLudoController extends LudoController {
   String get phase => engine.phase;
   @override
   String? get passReason => engine.passReason;
+  @override
+  bool get luckyRoll => engine.lucky;
   @override
   List<String> get finished => engine.finished;
   @override
