@@ -554,7 +554,7 @@ class SnakesBoardPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: s,
-        style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, color: color, height: 1),
+        style: TextStyle(fontFamily: 'Roboto', fontSize: size, fontWeight: FontWeight.w900, color: color, height: 1),
       ),
       textDirection: ui.TextDirection.ltr,
     )..layout();
