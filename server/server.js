@@ -11,6 +11,11 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 app.get('/', (_req, res) => res.send('Ludo Live server is running ✅'));
+// Privacy policy linked from the Play Store listing.
+app.get('/privacy', (_req, res) => res.sendFile(require('path').join(__dirname, 'privacy.html')));
+// AdMob seller verification: this site is the "developer website" on the Play Store listing.
+app.get('/app-ads.txt', (_req, res) =>
+  res.type('text/plain').send('google.com, pub-6341221648619202, DIRECT, f08c47fec0942fa0\n'));
 
 // STUN lets most players connect directly. Players on strict networks (some mobile
 // data / office Wi-Fi) also need a TURN server: pass it as JSON in ICE_SERVERS, e.g.
@@ -68,6 +73,11 @@ function publicState(room) {
 
 const broadcast = (room) => io.to(room.code).emit('room-state', publicState(room));
 const system = (room, text) => io.to(room.code).emit('chat', { system: true, text, ts: Date.now() });
+// A player who doesn't act in time (app minimised, walked away) is played for automatically,
+// so the others are never stuck waiting.
+const TURN_MS = Number(process.env.TURN_MS) || 30 * 1000;
+// Once auto-played, a player who still isn't acting gets only this long per step.
+const IDLE_MS = Math.min(8 * 1000, TURN_MS);
 const nameOf = (room, color) => room.players.find((p) => p.color === color)?.name ?? color;
 
 function clearTimer(room) {
@@ -130,6 +140,28 @@ function afterChange(room) {
     // Only one real choice (e.g. a single movable token)? Move it automatically.
     const distinct = new Set(g.moves.map((i) => g.tokens[g.current][i]));
     if (distinct.size === 1) later(room, 800, () => doMove(room, g.moves[0]));
+    else later(room, cur.idle ? IDLE_MS : TURN_MS, () => autoPlay(room, cur));
+  } else if (g.phase === 'roll') {
+    later(room, cur.idle ? IDLE_MS : TURN_MS, () => autoPlay(room, cur));
+  }
+}
+
+// Plays the current player's turn for them after TURN_MS without an action.
+function autoPlay(room, cur) {
+  const g = room.game;
+  if (!g || room.status !== 'playing' || g.current !== cur.color) return;
+  if (!cur.idle) system(room, `⏱ ${cur.name} took too long — auto-playing`);
+  cur.idle = true;
+  if (g.phase === 'roll') {
+    const res = g.roll();
+    if (res.threeSixes) system(room, `${cur.name} rolled three 6s in a row — turn lost!`);
+    return afterChange(room);
+  }
+  if (g.phase === 'move') {
+    // The pawn furthest along: most likely to get home safely.
+    const tok = g.tokens[g.current];
+    const idx = g.moves.reduce((a, b) => (tok[b] > tok[a] ? b : a));
+    doMove(room, idx);
   }
 }
 
@@ -153,7 +185,7 @@ io.on('connection', (socket) => {
     if (!name || !pid) return ack({ error: 'Please enter your name.' });
 
     let r;
-    if (msg.code) {
+    if (msg?.code) {
       r = rooms.get(String(msg.code).trim().toUpperCase());
       if (!r) return ack({ error: 'Room not found. Check the code.' });
     } else {
@@ -206,6 +238,7 @@ io.on('connection', (socket) => {
   socket.on('roll', () => {
     const g = myTurnGame();
     if (!g || g.phase !== 'roll') return;
+    player.idle = false;
     const res = g.roll();
     if (res.threeSixes) system(room, `${player.name} rolled three 6s in a row — turn lost!`);
     afterChange(room);
@@ -216,6 +249,7 @@ io.on('connection', (socket) => {
     if (!g || g.phase !== 'move') return;
     const idx = Number(msg?.token);
     if (!g.moves.includes(idx)) return;
+    player.idle = false;
     doMove(room, idx);
   });
 

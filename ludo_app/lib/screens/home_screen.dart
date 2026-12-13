@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/ads.dart';
 import '../core/settings.dart';
+import '../core/updates.dart';
 import '../lobby_screen.dart';
 import '../ludo/ludo_controller.dart';
 import '../ludo_board.dart';
@@ -26,6 +27,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     super.initState();
     Sfx.startMusic();
     AppSettings.I.wakeServer(); // so Play Online is ready by the time it's tapped
+    Updates.check(); // new version on Play Store → update prompt
   }
 
   @override

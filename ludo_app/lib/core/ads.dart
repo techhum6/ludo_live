@@ -17,9 +17,9 @@ import 'settings.dart';
 /// The App ID (ca-app-pub-…~…) goes in android/app/build.gradle.kts
 /// (admobAppId), not here.
 /// ---------------------------------------------------------------------------
-const String kBannerId = '';
-const String kInterstitialId = '';
-const String kAppOpenId = '';
+const String kBannerId = 'ca-app-pub-6341221648619202/5848987692';
+const String kInterstitialId = 'ca-app-pub-6341221648619202/2921627369';
+const String kAppOpenId = 'ca-app-pub-6341221648619202/1608545694';
 
 // Google's official test units (Android).
 const _testBanner = 'ca-app-pub-3940256099942544/9214589741';
