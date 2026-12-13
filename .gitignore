@@ -6,3 +6,6 @@ server/.env
 node_modules/
 ludo_app/build/
 ludo_app/.dart_tool/
+
+# Firebase config (client keys), kept locally
+ludo_app/android/app/google-services.json

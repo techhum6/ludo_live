@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/ads.dart';
+import 'core/push.dart';
 import 'core/settings.dart';
 import 'screens/splash_screen.dart';
 
@@ -13,6 +14,7 @@ Future<void> main() async {
   runApp(const LudoApp());
   // After the first frame, so the splash shows at once; consent form (EU/UK) and ad loading run in the background.
   Ads.init();
+  Push.init();
 }
 
 class LudoApp extends StatefulWidget {
@@ -47,6 +49,7 @@ class _LudoAppState extends State<LudoApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: 'Ludo Live',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: Push.messengerKey,
       theme: ThemeData(
         brightness: Brightness.dark,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6A4FE0), brightness: Brightness.dark),
